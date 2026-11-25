@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>クローゼット管理＆断捨離AI</title>
+    <title>パーソナル・クローゼット管理＆断捨離AI</title>
     <style>
         body { font-family: sans-serif; padding: 20px; max-width: 720px; margin: 0 auto; background-color: #f9f9f9; color: #333; }
         .card { background-color: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
@@ -23,6 +23,21 @@
         .btn-red:hover { background-color: #b02a37; }
         .result-box { background-color: #f4f4f4; padding: 15px; white-space: pre-wrap; word-wrap: break-word; border-radius: 5px; font-size: 14px; line-height: 1.5; }
         .status-badge { background: #e8f0fe; color: #1967d2; padding: 8px 12px; border-radius: 6px; font-weight: bold; margin-bottom: 10px; display: none; text-align: center; }
+
+        /* 認証（ログイン・新規登録）画面スタイル */
+        .auth-card { max-width: 440px; margin: 40px auto; border-top: 4px solid #007BFF; }
+        .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 20px; border-bottom: 2px solid #eee; }
+        .auth-tab { padding: 10px; text-align: center; font-weight: bold; cursor: pointer; color: #777; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+        .auth-tab.active { color: #007BFF; border-bottom-color: #007BFF; }
+        .auth-field { margin-bottom: 15px; }
+        .auth-field label { display: block; font-size: 13px; font-weight: bold; margin-bottom: 5px; }
+        .auth-field input { width: 100%; padding: 10px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 15px; }
+        .auth-error { color: #dc3545; background: #f8d7da; padding: 10px; border-radius: 4px; font-size: 13px; margin-bottom: 12px; display: none; }
+
+        /* ログイン中ヘッダーバー */
+        .user-header-bar { display: flex; justify-content: space-between; align-items: center; background: #fff; padding: 12px 18px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.08); margin-bottom: 20px; border-left: 5px solid #28a745; }
+        .logout-btn { width: auto; padding: 6px 14px; font-size: 13px; margin: 0; background-color: #6c757d; }
+        .logout-btn:hover { background-color: #545b62; }
 
         /* デバッグパネル用スタイル */
         .debug-card { border: 2px dashed #6f42c1; background-color: #fcfaff; }
@@ -53,166 +68,383 @@
 </head>
 <body>
 
-    <h2 style="text-align: center;">👗 クローゼット管理＆断捨離支援</h2>
+    <h2 style="text-align: center;">👗 パーソナル・クローゼット管理＆断捨離支援</h2>
 
-    <!-- ▼▼▼ デバッグ用セクション（実験時は削除可能） ▼▼▼ -->
-    <div class="card debug-card">
-        <h3 style="margin-top: 0; color: #6f42c1;">🛠️ デバッグ用：データセット自動連続登録</h3>
-        <p style="font-size: 13px; color: #555; margin-top: 0;">
-            データセットのフォルダ（または複数画像）を選択すると、1枚ずつ自動でAI解析・類似判定・質問回答・クローゼット登録を連続実行します。
+    <!-- ========================================================= -->
+    <!-- 認証画面（未ログイン時のみ表示） -->
+    <!-- ========================================================= -->
+    <div id="authSection" class="card auth-card">
+        <div class="auth-tabs">
+            <div id="tabLogin" class="auth-tab active">ログイン</div>
+            <div id="tabRegister" class="auth-tab">新規アカウント作成</div>
+        </div>
+
+        <p id="authDescription" style="font-size: 13px; color: #555; margin-top: 0;">
+            あなた専用のクローゼットにアクセスします。一度ログインすると次回以降は自動でログインされます。
         </p>
 
-        <div class="debug-controls">
-            <div>
-                <label for="debugFolderInput">① フォルダごと選択（一括読み込み）</label>
-                <input type="file" id="debugFolderInput" webkitdirectory multiple accept="image/*">
-            </div>
-            <div>
-                <label for="debugFilesInput">または 複数画像を選択</label>
-                <input type="file" id="debugFilesInput" multiple accept="image/*">
-            </div>
-            <div>
-                <label for="debugMaxCount">最大登録枚数（暴走防止）</label>
-                <input type="number" id="debugMaxCount" value="15" min="1" max="500">
-            </div>
-            <div>
-                <label for="debugPersonaMode">自動回答の傾向</label>
-                <select id="debugPersonaMode">
-                    <option value="random">ランダム（均等）</option>
-                    <option value="hoarder">溜め込み型（未着用・手放し寄り）</option>
-                    <option value="minimalist">厳選型（直近着用・キープ寄り）</option>
-                </select>
-            </div>
+        <div id="authErrorBox" class="auth-error"></div>
+
+        <div class="auth-field">
+            <label for="authUserId">ユーザーID（半角英数字・3〜32文字）</label>
+            <input type="text" id="authUserId" placeholder="例: koha_06" autocomplete="username">
         </div>
 
-        <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">
-            選択中の画像ファイル数: <span id="debugFileCount" style="color: #6f42c1;">0</span> 枚
+        <div class="auth-field">
+            <label for="authPassword">パスワード（4文字以上）</label>
+            <input type="password" id="authPassword" placeholder="パスワードを入力" autocomplete="current-password">
         </div>
 
-        <div class="debug-btn-row">
-            <button id="debugStartBtn" class="btn-purple">▶ 自動連続登録スタート</button>
-            <button id="debugStopBtn" class="btn-red" disabled>⏹ 停止</button>
-        </div>
-
-        <div class="progress-bar-bg">
-            <div id="debugProgressBar" class="progress-bar-fill"></div>
-        </div>
-        <div id="debugStatusText" style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">待機中</div>
-        <div id="debugLog" class="debug-log">デバッグログがここに表示されます...</div>
+        <button id="authSubmitBtn" class="btn-blue">ログイン（次回から自動ログイン）</button>
     </div>
-    <!-- ▲▲▲ デバッグ用セクションここまで ▲▲▲ -->
 
-    <!-- 1. 服を登録する（連続フロー：画像解析 → 類似確認・質問回答 → スコア診断） -->
-    <div class="card">
-        <h3>1. 服を登録・診断する</h3>
+    <!-- ========================================================= -->
+    <!-- メインアプリ画面（ログイン後に表示） -->
+    <!-- ========================================================= -->
+    <div id="mainAppSection" style="display: none;">
 
-        <div class="upload-area">
-            <input type="file" id="imageInput" accept="image/*">
-            <img id="preview" alt="選択画像プレビュー">
+        <!-- ログイン中ユーザー情報バー -->
+        <div class="user-header-bar">
+            <div>
+                <span style="font-size: 12px; color: #28a745; font-weight: bold;">🔒 専用クローゼット接続中（自動ログイン有効）</span><br>
+                <strong style="font-size: 16px;">👤 <span id="loggedInUserDisplay">-</span> さんのクローゼット</strong>
+            </div>
+            <button id="logoutBtn" class="logout-btn">ログアウト</button>
         </div>
 
-        <div id="statusBadge" class="status-badge">🔄 処理中...</div>
+        <!-- ▼▼▼ デバッグ用セクション（実験時は削除可能） ▼▼▼ -->
+        <div class="card debug-card">
+            <h3 style="margin-top: 0; color: #6f42c1;">🛠️ デバッグ用：データセット自動連続登録</h3>
+            <p style="font-size: 13px; color: #555; margin-top: 0;">
+                現在ログイン中のアカウント（<span id="debugTargetUser">-</span>）の専用ログへデータセットを連続登録します。
+            </p>
 
-        <button id="analyzeImageButton" class="btn-blue">Step 1: 画像を解析して属性を抽出</button>
-
-        <div id="questionSection">
-            <div class="detected-info">
-                <strong>AI解析結果（日本語グループ統合済み）:</strong><br>
-                カテゴリー: <span id="detectedCategory" style="font-weight: bold;">-</span> ／ 
-                色: <span id="detectedColor" style="font-weight: bold;">-</span><br>
-                <span id="duplicateInfoText" style="font-size: 13px; color: #555;"></span>
-                <img id="processedPreview" alt="背景除去後プレビュー">
-            </div>
-
-            <!-- 類似アイテム確認ボックス（類似度85%以上のアイテムが存在する時のみ表示） -->
-            <div id="similarAlertBox" class="similar-alert-box">
-                <strong style="color: #b26a00;">🔍 似ている服がすでにクローゼットにあります！</strong>
-                <div class="similar-item-preview">
-                    <img id="similarItemImg" alt="類似アイテム画像">
-                    <div style="font-size: 13px;">
-                        <div id="similarItemTitle" style="font-weight: bold;">-</div>
-                        <div id="similarItemScore" style="color: #666;">-</div>
-                    </div>
+            <div class="debug-controls">
+                <div>
+                    <label for="debugFolderInput">① フォルダごと選択（一括読み込み）</label>
+                    <input type="file" id="debugFolderInput" webkitdirectory multiple accept="image/*">
                 </div>
-                <label for="sameItemSelect" style="display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px;">
-                    この服は上記の服と同じではありませんか？
-                </label>
-                <select id="sameItemSelect">
-                    <option value="different">別の服です（似たデザインの別の服 → 重複・類似スコア加算）</option>
-                    <option value="same">同じ服です（着用記録・カレンダー用 → 重複カウント除外）</option>
-                </select>
+                <div>
+                    <label for="debugFilesInput">または 複数画像を選択</label>
+                    <input type="file" id="debugFilesInput" multiple accept="image/*">
+                </div>
+                <div>
+                    <label for="debugMaxCount">最大登録枚数（暴走防止）</label>
+                    <input type="number" id="debugMaxCount" value="15" min="1" max="500">
+                </div>
+                <div>
+                    <label for="debugPersonaMode">自動回答の傾向</label>
+                    <select id="debugPersonaMode">
+                        <option value="random">ランダム（均等）</option>
+                        <option value="hoarder">溜め込み型（未着用・手放し寄り）</option>
+                        <option value="minimalist">厳選型（直近着用・キープ寄り）</option>
+                    </select>
+                </div>
             </div>
 
-            <h4>Step 2: 断捨離スコア診断の質問に回答</h4>
-
-            <div class="question-group">
-                <label for="q1Select">Q1. この服をいつぶりに着用しましたか？【必須】</label>
-                <select id="q1Select">
-                    <option value="1週間以内">1週間以内</option>
-                    <option value="1か月以内">1か月以内</option>
-                    <option value="半年以内">半年以内</option>
-                    <option value="1年以内">1年以内</option>
-                    <option value="覚えていない">覚えていない</option>
-                </select>
+            <div style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">
+                選択中の画像ファイル数: <span id="debugFileCount" style="color: #6f42c1;">0</span> 枚
             </div>
 
-            <div class="question-group" id="q3Group" style="display: none;">
-                <label for="q3Select">Q3. 着用時の思い出が蘇りますか？</label>
-                <select id="q3Select">
-                    <option value="はい">はい</option>
-                    <option value="なんとなく">なんとなく</option>
-                    <option value="思い出せない">思い出せない</option>
-                </select>
+            <div class="debug-btn-row">
+                <button id="debugStartBtn" class="btn-purple">▶ 自動連続登録スタート</button>
+                <button id="debugStopBtn" class="btn-red" disabled>⏹ 停止</button>
             </div>
 
-            <div class="question-group" id="q4Group" style="display: none;">
-                <label for="q4Select">Q4. もしこの服を持っていなかったら、もう一度購入しますか？</label>
-                <select id="q4Select">
-                    <option value="はい">はい</option>
-                    <option value="迷う">迷う</option>
-                    <option value="いいえ">いいえ</option>
-                </select>
+            <div class="progress-bar-bg">
+                <div id="debugProgressBar" class="progress-bar-fill"></div>
+            </div>
+            <div id="debugStatusText" style="font-size: 13px; font-weight: bold; margin-bottom: 6px;">待機中</div>
+            <div id="debugLog" class="debug-log">デバッグログがここに表示されます...</div>
+        </div>
+        <!-- ▲▲▲ デバッグ用セクションここまで ▲▲▲ -->
+
+        <!-- 1. 服を登録する -->
+        <div class="card">
+            <h3>1. 服を登録・診断する</h3>
+
+            <div class="upload-area">
+                <input type="file" id="imageInput" accept="image/*">
+                <img id="preview" alt="選択画像プレビュー">
             </div>
 
-            <div class="question-group">
-                <label for="q5Select">Q5. この服を使ったコーデの組み合わせが想像できますか？【必須】</label>
-                <select id="q5Select">
-                    <option value="何通りか想像できる">何通りか想像できる</option>
-                    <option value="いつも決まったパターンで着ている">いつも決まったパターンで着ている</option>
-                    <option value="着用イメージが湧かない">着用イメージが湧かない</option>
-                </select>
+            <div id="statusBadge" class="status-badge">🔄 処理中...</div>
+
+            <button id="analyzeImageButton" class="btn-blue">Step 1: 画像を解析して属性を抽出</button>
+
+            <div id="questionSection">
+                <div class="detected-info">
+                    <strong>AI解析結果（日本語グループ統合済み）:</strong><br>
+                    カテゴリー: <span id="detectedCategory" style="font-weight: bold;">-</span> ／ 
+                    色: <span id="detectedColor" style="font-weight: bold;">-</span><br>
+                    <span id="duplicateInfoText" style="font-size: 13px; color: #555;"></span>
+                    <img id="processedPreview" alt="背景除去後プレビュー">
+                </div>
+
+                <!-- 類似アイテム確認ボックス -->
+                <div id="similarAlertBox" class="similar-alert-box">
+                    <strong style="color: #b26a00;">🔍 似ている服がすでにあなたのクローゼットにあります！</strong>
+                    <div class="similar-item-preview">
+                        <img id="similarItemImg" alt="類似アイテム画像">
+                        <div style="font-size: 13px;">
+                            <div id="similarItemTitle" style="font-weight: bold;">-</div>
+                            <div id="similarItemScore" style="color: #666;">-</div>
+                        </div>
+                    </div>
+                    <label for="sameItemSelect" style="display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px;">
+                        この服は上記の服と同じではありませんか？
+                    </label>
+                    <select id="sameItemSelect">
+                        <option value="different">別の服です（似たデザインの別の服 → 重複・類似スコア加算）</option>
+                        <option value="same">同じ服です（着用記録・カレンダー用 → 重複カウント除外）</option>
+                    </select>
+                </div>
+
+                <h4>Step 2: 断捨離スコア診断の質問に回答</h4>
+
+                <div class="question-group">
+                    <label for="q1Select">Q1. この服をいつぶりに着用しましたか？【必須】</label>
+                    <select id="q1Select">
+                        <option value="1週間以内">1週間以内</option>
+                        <option value="1か月以内">1か月以内</option>
+                        <option value="半年以内">半年以内</option>
+                        <option value="1年以内">1年以内</option>
+                        <option value="覚えていない">覚えていない</option>
+                    </select>
+                </div>
+
+                <div class="question-group" id="q3Group" style="display: none;">
+                    <label for="q3Select">Q3. 着用時の思い出が蘇りますか？</label>
+                    <select id="q3Select">
+                        <option value="はい">はい</option>
+                        <option value="なんとなく">なんとなく</option>
+                        <option value="思い出せない">思い出せない</option>
+                    </select>
+                </div>
+
+                <div class="question-group" id="q4Group" style="display: none;">
+                    <label for="q4Select">Q4. もしこの服を持っていなかったら、もう一度購入しますか？</label>
+                    <select id="q4Select">
+                        <option value="はい">はい</option>
+                        <option value="迷う">迷う</option>
+                        <option value="いいえ">いいえ</option>
+                    </select>
+                </div>
+
+                <div class="question-group">
+                    <label for="q5Select">Q5. この服を使ったコーデの組み合わせが想像できますか？【必須】</label>
+                    <select id="q5Select">
+                        <option value="何通りか想像できる">何通りか想像できる</option>
+                        <option value="いつも決まったパターンで着ている">いつも決まったパターンで着ている</option>
+                        <option value="着用イメージが湧かない">着用イメージが湧かない</option>
+                    </select>
+                </div>
+
+                <button id="registerButton" class="btn-green">診断してクローゼットに保存</button>
             </div>
 
-            <button id="registerButton" class="btn-green">診断してクローゼットに保存</button>
+            <div style="margin-top: 15px;">
+                <strong>最新の診断結果:</strong>
+                <pre id="result" class="result-box">ここに診断結果が表示されます。</pre>
+            </div>
         </div>
 
-        <div style="margin-top: 15px;">
-            <strong>最新の診断結果:</strong>
-            <pre id="result" class="result-box">ここに診断結果が表示されます。</pre>
+        <!-- 2. クローゼット全体を診断する -->
+        <div class="card">
+            <h3>2. クローゼット全体の診断集計</h3>
+            <button id="diagnoseButton" class="btn-green">最新の状況で全体を集計する</button>
+            <div style="margin-top: 15px;">
+                <strong>全体集計結果:</strong>
+                <pre id="diagnosisResult" class="result-box">ここに全体の平均スコアと判定内訳が表示されます。</pre>
+            </div>
         </div>
-    </div>
 
-    <!-- 2. クローゼット全体を診断する（集計表示） -->
-    <div class="card">
-        <h3>2. クローゼット全体の診断集計</h3>
-        <button id="diagnoseButton" class="btn-green">最新の状況で全体を集計する</button>
-        <div style="margin-top: 15px;">
-            <strong>全体集計結果:</strong>
-            <pre id="diagnosisResult" class="result-box">ここに全体の平均スコアと判定内訳が表示されます。</pre>
+        <!-- 3. クローゼットの登録一覧 -->
+        <div class="card">
+            <h3>3. クローゼットの登録一覧</h3>
+            <button id="loadClosetButton" class="btn-gray">一覧を更新・表示する</button>
+            <div id="closetListContainer" style="margin-top: 15px;">
+                <p style="color: #777; font-size: 14px;">まだ読み込まれていません。</p>
+            </div>
         </div>
-    </div>
 
-    <!-- 3. クローゼットの登録一覧 -->
-    <div class="card">
-        <h3>3. クローゼットの登録一覧</h3>
-        <button id="loadClosetButton" class="btn-gray">一覧を更新・表示する</button>
-        <div id="closetListContainer" style="margin-top: 15px;">
-            <p style="color: #777; font-size: 14px;">まだ読み込まれていません。</p>
-        </div>
     </div>
 
     <script>
         const API_BASE = 'http://localhost:8000';
+        const STORAGE_TOKEN_KEY = 'closet_auth_token';
+        const STORAGE_USER_KEY = 'closet_auth_user';
+
+        let authToken = localStorage.getItem(STORAGE_TOKEN_KEY) || "";
+        let currentUserId = localStorage.getItem(STORAGE_USER_KEY) || "";
+        let authMode = "login"; // "login" or "register"
+
+        // 認証ヘッダを自動付与するfetchラッパー
+        async function authFetch(url, options = {}) {
+            const headers = new Headers(options.headers || {});
+            if (authToken) {
+                headers.set('Authorization', `Bearer ${authToken}`);
+            }
+            const response = await fetch(url, { ...options, headers });
+            if (response.status === 401) {
+                handleForceLogout("セッションの有効期限が切れました。再度ログインしてください。");
+                throw new Error("認証エラー（再ログインが必要です）");
+            }
+            return response;
+        }
+
+        // 保護された画像URLにトークンクエリを付与して生成
+        function buildProtectedImageUrl(imagePath) {
+            return `${API_BASE}${imagePath}?token=${encodeURIComponent(authToken)}`;
+        }
+
+        // =========================================================
+        // 認証UI・自動ログイン制御
+        // =========================================================
+        const authSection = document.getElementById('authSection');
+        const mainAppSection = document.getElementById('mainAppSection');
+        const authErrorBox = document.getElementById('authErrorBox');
+
+        function showAuthError(msg) {
+            authErrorBox.textContent = msg;
+            authErrorBox.style.display = 'block';
+        }
+
+        function clearAuthError() {
+            authErrorBox.textContent = '';
+            authErrorBox.style.display = 'none';
+        }
+
+        document.getElementById('tabLogin').addEventListener('click', () => {
+            authMode = "login";
+            clearAuthError();
+            document.getElementById('tabLogin').classList.add('active');
+            document.getElementById('tabRegister').classList.remove('active');
+            document.getElementById('authDescription').textContent =
+                "あなた専用のクローゼットにアクセスします。一度ログインすると次回以降は自動でログインされます。";
+            document.getElementById('authSubmitBtn').textContent = "ログイン（次回から自動ログイン）";
+            document.getElementById('authSubmitBtn').className = "btn-blue";
+        });
+
+        document.getElementById('tabRegister').addEventListener('click', () => {
+            authMode = "register";
+            clearAuthError();
+            document.getElementById('tabRegister').classList.add('active');
+            document.getElementById('tabLogin').classList.remove('active');
+            document.getElementById('authDescription').textContent =
+                "新しい専用アカウントを作成します。他人があなたのID・パスワードを知らない限りアクセスできません。";
+            document.getElementById('authSubmitBtn').textContent = "新規アカウントを作成してはじめる";
+            document.getElementById('authSubmitBtn').className = "btn-green";
+        });
+
+        async function enterMainApp(userId, token) {
+            authToken = token;
+            currentUserId = userId;
+            localStorage.setItem(STORAGE_TOKEN_KEY, token);
+            localStorage.setItem(STORAGE_USER_KEY, userId);
+
+            document.getElementById('loggedInUserDisplay').textContent = userId;
+            document.getElementById('debugTargetUser').textContent = userId;
+
+            authSection.style.display = 'none';
+            mainAppSection.style.display = 'block';
+
+            // ログイン直後に自分の全体集計と一覧を自動読み込み
+            await refreshDiagnosis();
+            await refreshClosetList();
+        }
+
+        function handleForceLogout(reasonMsg = "") {
+            authToken = "";
+            currentUserId = "";
+            localStorage.removeItem(STORAGE_TOKEN_KEY);
+            localStorage.removeItem(STORAGE_USER_KEY);
+
+            // 画面状態をリセット
+            document.getElementById('questionSection').style.display = 'none';
+            document.getElementById('result').textContent = 'ここに診断結果が表示されます。';
+            document.getElementById('diagnosisResult').textContent = 'ここに全体の平均スコアと判定内訳が表示されます。';
+            document.getElementById('closetListContainer').innerHTML = '<p style="color: #777; font-size: 14px;">まだ読み込まれていません。</p>';
+
+            mainAppSection.style.display = 'none';
+            authSection.style.display = 'block';
+            if (reasonMsg) showAuthError(reasonMsg);
+        }
+
+        document.getElementById('authSubmitBtn').addEventListener('click', async () => {
+            clearAuthError();
+            const userIdInput = document.getElementById('authUserId').value.trim();
+            const passwordInput = document.getElementById('authPassword').value;
+
+            if (!userIdInput || !passwordInput) {
+                showAuthError("ユーザーIDとパスワードを入力してください。");
+                return;
+            }
+
+            const btn = document.getElementById('authSubmitBtn');
+            btn.disabled = true;
+
+            try {
+                const endpoint = authMode === "register" ? "/auth/register" : "/auth/login";
+                const res = await fetch(`${API_BASE}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userIdInput, password: passwordInput })
+                });
+                const data = await res.json();
+
+                if (data.status === "success") {
+                    document.getElementById('authPassword').value = "";
+                    await enterMainApp(data.user_id, data.token);
+                } else {
+                    showAuthError(data.message || "認証に失敗しました。");
+                }
+            } catch (err) {
+                showAuthError("サーバーに接続できませんでした: " + err.message);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            try {
+                if (authToken) {
+                    await fetch(`${API_BASE}/auth/logout`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${authToken}` }
+                    });
+                }
+            } catch (_) {}
+            handleForceLogout();
+        });
+
+        // ページ起動時の自動ログインチェック
+        window.addEventListener('DOMContentLoaded', async () => {
+            if (!authToken) {
+                authSection.style.display = 'block';
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_BASE}/auth/me`, {
+                    headers: { 'Authorization': `Bearer ${authToken}` }
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data.status === "success") {
+                        await enterMainApp(data.user_id, authToken);
+                        return;
+                    }
+                }
+            } catch (_) {}
+
+            // トークンが無効な場合はログイン画面へ
+            handleForceLogout();
+        });
+
+        // =========================================================
+        // クローゼット登録・診断・一覧処理
+        // =========================================================
         const imageInput = document.getElementById('imageInput');
         const preview = document.getElementById('preview');
         const statusBadge = document.getElementById('statusBadge');
@@ -276,7 +508,6 @@
             });
         }
 
-        // Q1および同一服選択・重複状況に応じた質問（Q3, Q4）の動的表示切り替え
         function updateConditionalQuestions() {
             if (!currentAnalyzedItem) return;
 
@@ -294,11 +525,9 @@
                 ? `重複状況: 同一服として紐づけ（重複カウント対象外）`
                 : `重複状況（登録後）: 同色 ${dupColorText} ／ 同カテゴリ ${dupCatText}`;
 
-            // Q3条件: Q1が「1年以内」または「覚えていない」
             const needQ3 = (q1Val === '1年以内' || q1Val === '覚えていない');
             document.getElementById('q3Group').style.display = needQ3 ? 'block' : 'none';
 
-            // Q4条件: 重複3着以上 または Q1が半年以上未着用
             const isDup = dup.has_duplicate_color || dup.has_duplicate_category;
             const isLongUnused = (q1Val === '半年以内' || q1Val === '1年以内' || q1Val === '覚えていない');
             const needQ4 = (isDup || isLongUnused);
@@ -308,7 +537,7 @@
         document.getElementById('q1Select').addEventListener('change', updateConditionalQuestions);
         document.getElementById('sameItemSelect').addEventListener('change', updateConditionalQuestions);
 
-        // Step 1: 画像解析ボタン押下時の処理
+        // Step 1: 画像解析ボタン
         document.getElementById('analyzeImageButton').addEventListener('click', async () => {
             const originalFile = imageInput.files[0];
             if (!originalFile) {
@@ -327,7 +556,7 @@
                 const formData = new FormData();
                 formData.append('file', compressedFile);
 
-                const response = await fetch(`${API_BASE}/analyze-image`, {
+                const response = await authFetch(`${API_BASE}/analyze-image`, {
                     method: 'POST',
                     body: formData
                 });
@@ -340,17 +569,15 @@
                     document.getElementById('detectedColor').textContent = data.color;
 
                     const processedImg = document.getElementById('processedPreview');
-                    processedImg.src = `${API_BASE}${data.image_url}`;
+                    processedImg.src = buildProtectedImageUrl(data.image_url);
                     processedImg.style.display = 'block';
 
-                    // 類似服確認ボックスの制御
                     const similarBox = document.getElementById('similarAlertBox');
                     if (data.similar_item) {
                         const sim = data.similar_item;
-                        document.getElementById('similarItemImg').src = `${API_BASE}${sim.image_url}`;
+                        document.getElementById('similarItemImg').src = buildProtectedImageUrl(sim.image_url);
                         document.getElementById('similarItemTitle').textContent = `#${sim.index} ${sim.category}（${sim.color}）`;
                         document.getElementById('similarItemScore').textContent = `視覚的類似度: ${sim.similarity_percent}%`;
-                        // 93%以上なら「同じ服」、85〜92%台なら「別の服」を初期選択
                         document.getElementById('sameItemSelect').value = sim.is_likely_identical ? 'same' : 'different';
                         similarBox.style.display = 'block';
                     } else {
@@ -375,7 +602,7 @@
             }
         });
 
-        // Step 2: 診断してクローゼットに保存ボタン押下時の処理
+        // Step 2: 診断して保存ボタン
         document.getElementById('registerButton').addEventListener('click', async () => {
             if (!currentAnalyzedItem) return;
 
@@ -411,7 +638,7 @@
                     same_as_item_id: isSameItem ? currentAnalyzedItem.similar_item.item_id : null
                 };
 
-                const response = await fetch(`${API_BASE}/register-item`, {
+                const response = await authFetch(`${API_BASE}/register-item`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
@@ -420,7 +647,7 @@
 
                 if (data.status === "success") {
                     const item = data.item;
-                    let text = `✅ クローゼットに登録し、全 ${data.summary.total_count} 着のスコアを再計算しました！\n\n`;
+                    let text = `✅ ${currentUserId} さんのクローゼットに登録し、全 ${data.summary.total_count} 着のスコアを再計算しました！\n\n`;
                     text += `【今回の診断結果】\n`;
                     text += `・判定: 【 ${item.judgment} 】${item.is_same_item ? '（※同一服紐づけ登録）' : ''}\n`;
                     text += `・断捨離スコア: ${item.final_score_percent}% (${item.total_score}点 / 最大${item.max_possible_score}点)\n`;
@@ -438,6 +665,9 @@
 
                     setStatus("✨ 保存・再計算が完了しました！", true);
                     setTimeout(() => setStatus("", false), 4000);
+
+                    await refreshDiagnosis();
+                    await refreshClosetList();
                 } else {
                     setStatus("⚠️ 保存エラー", true);
                     document.getElementById('result').textContent = JSON.stringify(data, null, 2);
@@ -452,7 +682,7 @@
 
         async function refreshDiagnosis() {
             try {
-                const response = await fetch(`${API_BASE}/diagnose`);
+                const response = await authFetch(`${API_BASE}/diagnose`);
                 const data = await response.json();
                 const s = data.summary;
 
@@ -461,7 +691,7 @@
                     return;
                 }
 
-                let text = `【クローゼット全体集計】（全 ${s.total_count} 着・最新再計算済み）\n\n`;
+                let text = `【${currentUserId} さんのクローゼット全体集計】（全 ${s.total_count} 着・最新再計算済み）\n\n`;
                 text += `■ 平均断捨離スコア : ${s.average_score}%\n\n`;
                 text += `■ 判定内訳:\n`;
                 text += `  ・断捨離推奨 (70%〜)   : ${s.counts["断捨離推奨"]} 着\n`;
@@ -477,7 +707,7 @@
         async function refreshClosetList() {
             const container = document.getElementById('closetListContainer');
             try {
-                const response = await fetch(`${API_BASE}/closet`);
+                const response = await authFetch(`${API_BASE}/closet`);
                 const data = await response.json();
                 const items = data.closet_items;
 
@@ -500,7 +730,7 @@
 
                     html += `
                         <div style="border: 1px solid #ddd; padding: 10px; border-radius: 6px; background: #fff;">
-                            <img src="${API_BASE}${item.image_url}" style="width: 100%; height: 140px; object-fit: contain; background: #f8f8f8; border-radius: 4px; margin-bottom: 8px;">
+                            <img src="${buildProtectedImageUrl(item.image_url)}" style="width: 100%; height: 140px; object-fit: contain; background: #f8f8f8; border-radius: 4px; margin-bottom: 8px;">
                             <div style="margin-bottom: 4px;">
                                 <span class="${badgeClass}">${item.judgment}</span>
                                 <strong style="font-size: 14px; margin-left: 4px;">${item.final_score_percent}%</strong>
@@ -624,7 +854,7 @@
             isDebugRunning = true;
             document.getElementById('debugStartBtn').disabled = true;
             document.getElementById('debugStopBtn').disabled = false;
-            document.getElementById('debugLog').textContent = `🚀 自動登録開始（対象: ${targetFiles.length} 枚 / モード: ${personaMode}）`;
+            document.getElementById('debugLog').textContent = `🚀 [${currentUserId}] 自動登録開始（対象: ${targetFiles.length} 枚 / モード: ${personaMode}）`;
 
             let successCount = 0;
 
@@ -642,7 +872,7 @@
                     const formData = new FormData();
                     formData.append('file', compressedFile);
 
-                    const analyzeRes = await fetch(`${API_BASE}/analyze-image`, {
+                    const analyzeRes = await authFetch(`${API_BASE}/analyze-image`, {
                         method: 'POST',
                         body: formData
                     });
@@ -661,7 +891,7 @@
 
                     const answers = generateDebugAnswers(dupStatus, personaMode);
 
-                    const registerRes = await fetch(`${API_BASE}/register-item`, {
+                    const registerRes = await authFetch(`${API_BASE}/register-item`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({

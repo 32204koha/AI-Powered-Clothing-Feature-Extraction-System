@@ -1,12 +1,16 @@
-from fastapi import FastAPI, File, UploadFile
+from fastapi import FastAPI, File, UploadFile, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from typing import Dict, List, Optional
+from datetime import datetime
 import io
 import os
+import re
 import json
 import uuid
+import hashlib
+import secrets
 import numpy as np
 import cv2
 import torch
@@ -26,18 +30,87 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# データ保存用ディレクトリとJSONファイルの定義
-IMAGES_DIR = "saved_images"
-WARDROBE_FILE = "wardrobe.json"
-os.makedirs(IMAGES_DIR, exist_ok=True)
-
-app.mount("/images", StaticFiles(directory=IMAGES_DIR), name="images")
-
+# =========================================================
+# ユーザー別データ保存ディレクトリ＆認証ファイルの定義
+# =========================================================
+USERS_DATA_DIR = "users_data"
+AUTH_FILE = "users_auth.json"
 PALETTE_FILE = "color_palette.json"
-CATEGORY_JSON_FILE = "category_prompts.json"
+
+os.makedirs(USERS_DATA_DIR, exist_ok=True)
+
 
 # =========================================================
-# 日本語グループ統合マッピング定義（正しさ・納得感重視）
+# 認証・ユーザー管理ヘルパー（ソルト付きSHA-256＋トークン認証）
+# =========================================================
+def validate_user_id(user_id: str) -> bool:
+    """パストラバーサル防止のため、英数字・アンダースコア・ハイフン（3〜32文字）のみ許可"""
+    return bool(re.match(r"^[a-zA-Z0-9_-]{3,32}$", user_id))
+
+
+def load_auth_db() -> dict:
+    if not os.path.exists(AUTH_FILE):
+        return {}
+    try:
+        with open(AUTH_FILE, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+            return json.loads(content) if content else {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def save_auth_db(db: dict) -> None:
+    with open(AUTH_FILE, "w", encoding="utf-8") as f:
+        json.dump(db, f, ensure_ascii=False, indent=2)
+
+
+def hash_password(password: str, salt: str) -> str:
+    return hashlib.sha256((salt + password).encode("utf-8")).hexdigest()
+
+
+def get_user_paths(user_id: str) -> dict:
+    if not validate_user_id(user_id):
+        raise HTTPException(status_code=400, detail="不正なユーザーID形式です。")
+    base_dir = os.path.join(USERS_DATA_DIR, user_id)
+    images_dir = os.path.join(base_dir, "images")
+    os.makedirs(images_dir, exist_ok=True)
+    return {
+        "base_dir": base_dir,
+        "images_dir": images_dir,
+        "wardrobe_file": os.path.join(base_dir, "wardrobe.json"),
+    }
+
+
+def verify_token_and_get_user(authorization: Optional[str]) -> str:
+    """Authorization: Bearer <token> を検証し、該当する user_id を返す"""
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="認証が必要です。ログインしてください。")
+
+    token = authorization.split(" ", 1)[1].strip()
+    if not token:
+        raise HTTPException(status_code=401, detail="認証トークンが空です。")
+
+    db = load_auth_db()
+    for user_id, info in db.items():
+        if token in info.get("tokens", []):
+            return user_id
+
+    raise HTTPException(status_code=401, detail="セッションが無効です。再度ログインしてください。")
+
+
+def verify_user_token_direct(user_id: str, token: str) -> bool:
+    """画像配信用：指定された user_id と token のペアが有効かを検証"""
+    if not validate_user_id(user_id) or not token:
+        return False
+    db = load_auth_db()
+    user_info = db.get(user_id)
+    if not user_info:
+        return False
+    return token in user_info.get("tokens", [])
+
+
+# =========================================================
+# 1. 色グループ統合マッピング定義（日本語10グループ）
 # =========================================================
 COLOR_GROUP_MAP = {
     # ブラック系
@@ -81,68 +154,6 @@ COLOR_GROUP_MAP = {
     "パープル": "パープル系", "紫": "パープル系",
 }
 
-CATEGORY_GROUP_MAP = {
-    # 1. Tシャツ・カットソー
-    "tshirts": "Tシャツ・カットソー",
-    "lounge tshirts": "Tシャツ・カットソー",
-    "tops": "Tシャツ・カットソー",
-    "camisoles": "Tシャツ・カットソー",
-    "innerwear vests": "Tシャツ・カットソー",
-    # 2. シャツ・ブラウス
-    "shirts": "シャツ・ブラウス",
-    "tunics": "シャツ・ブラウス",
-    "kurtis": "シャツ・ブラウス",
-    "kurtas": "シャツ・ブラウス",
-    # 3. スウェット・ニット
-    "sweatshirts": "スウェット・ニット",
-    "sweaters": "スウェット・ニット",
-    # 4. ジャケット・アウター
-    "blazers": "ジャケット・アウター",
-    "nehru jackets": "ジャケット・アウター",
-    "jackets": "ジャケット・アウター",
-    "coats": "ジャケット・アウター",
-    # 5. パンツ・ボトムス
-    "jeans": "パンツ・ボトムス",
-    "trousers": "パンツ・ボトムス",
-    "jeggings": "パンツ・ボトムス",
-    "capris": "パンツ・ボトムス",
-    "lounge pants": "パンツ・ボトムス",
-    "rain trousers": "パンツ・ボトムス",
-    "patiala": "パンツ・ボトムス",
-    # 6. ショートパンツ
-    "shorts": "ショートパンツ",
-    "lounge shorts": "ショートパンツ",
-    # 7. スカート
-    "skirts": "スカート",
-    # 8. ワンピース・セットアップ
-    "dresses": "ワンピース・セットアップ",
-    "kurta sets": "ワンピース・セットアップ",
-    "salwar and dupatta": "ワンピース・セットアップ",
-    "rompers": "ワンピース・セットアップ",
-    "nightdress": "ワンピース・セットアップ",
-    "baby dolls": "ワンピース・セットアップ",
-    # 9. シューズ・バッグ・小物
-    "sports shoes": "シューズ・バッグ・小物",
-    "casual shoes": "シューズ・バッグ・小物",
-    "formal shoes": "シューズ・バッグ・小物",
-    "sandals": "シューズ・バッグ・小物",
-    "sports sandals": "シューズ・バッグ・小物",
-    "flip flops": "シューズ・バッグ・小物",
-    "flats": "シューズ・バッグ・小物",
-    "heels": "シューズ・バッグ・小物",
-    "handbags": "シューズ・バッグ・小物",
-    "messenger bag": "シューズ・バッグ・小物",
-    "duffel bag": "シューズ・バッグ・小物",
-    "laptop bag": "シューズ・バッグ・小物",
-    "rucksacks": "シューズ・バッグ・小物",
-    "backpacks": "シューズ・バッグ・小物",
-    "watches": "シューズ・バッグ・小物",
-    "belts": "シューズ・バッグ・小物",
-    "bracelet": "シューズ・バッグ・小物",
-    "hat": "シューズ・バッグ・小物",
-    "caps": "シューズ・バッグ・小物",
-}
-
 
 def map_to_color_group(raw_color: str) -> str:
     if not raw_color or raw_color == "不明":
@@ -158,41 +169,74 @@ def map_to_color_group(raw_color: str) -> str:
     return "その他・不明"
 
 
-def map_to_category_group(raw_category: str) -> str:
-    if not raw_category or raw_category in ["不明", "エラー"]:
-        return "シューズ・バッグ・小物"
-    # すでに日本語グループ名の場合
-    japanese_groups = {
-        "Tシャツ・カットソー", "シャツ・ブラウス", "スウェット・ニット",
-        "ジャケット・アウター", "パンツ・ボトムス", "ショートパンツ",
-        "スカート", "ワンピース・セットアップ", "シューズ・バッグ・小物"
-    }
-    if raw_category in japanese_groups:
-        return raw_category
+# =========================================================
+# 2. 具体的な物体名による9グループ直接比較プロンプト定義
+# =========================================================
+CATEGORY_9_GROUP_PROMPTS = {
+    "Tシャツ・カットソー": [
+        "short-sleeve cotton t-shirt",
+        "long-sleeve t-shirt or athletic jersey top",
+        "crewneck or v-neck casual tee shirt",
+        "sleeveless tank top or camisole shirt",
+    ],
+    "シャツ・ブラウス": [
+        "collared button-up shirt",
+        "formal dress shirt with collar and buttons",
+        "women's woven blouse or tunic shirt",
+        "casual button-down collared shirt",
+    ],
+    "スウェット・ニット": [
+        "knitted wool or cotton sweater",
+        "pullover sweatshirt or fleece hoodie",
+        "buttoned knit cardigan sweater",
+        "half-zip pullover sweatshirt or knit top",
+    ],
+    "ジャケット・アウター": [
+        "tailored blazer or suit jacket",
+        "zip-up outerwear jacket or windbreaker",
+        "winter coat, trench coat, or padded jacket",
+        "denim jacket or leather jacket",
+    ],
+    "パンツ・ボトムス": [
+        "pair of full-length trousers or slacks",
+        "pair of blue or black denim jeans",
+        "pair of chino pants or cargo pants",
+        "pair of sweatpants or leggings pants",
+    ],
+    "ショートパンツ": [
+        "pair of knee-length cargo or chino shorts",
+        "pair of athletic gym shorts",
+        "pair of denim short pants",
+        "pair of casual summer shorts",
+    ],
+    "スカート": [
+        "women's pleated skirt",
+        "women's flared midi or maxi skirt",
+        "women's denim or pencil mini skirt",
+        "skirt garment",
+    ],
+    "ワンピース・セットアップ": [
+        "women's one-piece dress",
+        "sleeveless sundress or evening gown",
+        "matching two-piece clothing set or jumpsuit",
+        "long tunic dress",
+    ],
+    "シューズ・バッグ・小物": [
+        "pair of sneakers, dress shoes, or sandals",
+        "leather handbag, tote bag, or backpack",
+        "wristwatch, leather belt, or baseball cap",
+        "pair of boots or flip flops",
+    ],
+}
 
-    key = raw_category.strip().lower()
-    if key in CATEGORY_GROUP_MAP:
-        return CATEGORY_GROUP_MAP[key]
+ACCESSORY_PENALTY_WEIGHT = 0.72
 
-    # 部分一致フォールバック
-    if "tshirt" in key or "top" in key:
-        return "Tシャツ・カットソー"
-    if "shirt" in key or "tunic" in key or "kurt" in key:
-        return "シャツ・ブラウス"
-    if "sweat" in key or "sweater" in key or "knit" in key:
-        return "スウェット・ニット"
-    if "jacket" in key or "blazer" in key or "coat" in key:
-        return "ジャケット・アウター"
-    if "short" in key:
-        return "ショートパンツ"
-    if "pant" in key or "jean" in key or "trouser" in key:
-        return "パンツ・ボトムス"
-    if "skirt" in key:
-        return "スカート"
-    if "dress" in key or "set" in key:
-        return "ワンピース・セットアップ"
-
-    return "シューズ・バッグ・小物"
+ALL_CATEGORY_PROMPTS = []
+PROMPT_TO_CATEGORY_GROUP = {}
+for group_name, prompts in CATEGORY_9_GROUP_PROMPTS.items():
+    for p in prompts:
+        ALL_CATEGORY_PROMPTS.append(p)
+        PROMPT_TO_CATEGORY_GROUP[p] = group_name
 
 
 def load_color_palette() -> dict:
@@ -222,83 +266,98 @@ def load_color_palette() -> dict:
     return palette_dict
 
 
-def load_category_prompts() -> dict:
-    if not os.path.exists(CATEGORY_JSON_FILE):
-        print(f"⚠️ 警告: {CATEGORY_JSON_FILE} が見つかりません。デフォルト値を使用します。")
-        return {
-            "Shirts": {
-                "prompts": [
-                    "a photo of a casual button-up shirt for men",
-                    "a collared dress shirt",
-                ]
-            },
-            "Tshirts": {
-                "prompts": [
-                    "a photo of a plain casual t-shirt",
-                    "a crewneck cotton t-shirt",
-                ]
-            },
-        }
-
-    with open(CATEGORY_JSON_FILE, "r", encoding="utf-8") as f:
-        return json.load(f)
-
-
 COLOR_PALETTE = load_color_palette()
 print("🎨 カラーパレット読み込み完了")
-
-CATEGORY_DATA = load_category_prompts()
-PROMPT_LIST = []
-PROMPT_TO_CAT = {}
-
-for cat_name, info in CATEGORY_DATA.items():
-    prompts = info.get("prompts", [f"a photo of a {cat_name}"])
-    for p in prompts:
-        PROMPT_LIST.append(p)
-        PROMPT_TO_CAT[p] = cat_name
-
-print("👕 カテゴリープロンプト読み込み完了")
+print("👕 日本語9グループ具体名詞プロンプト構築完了")
 
 print("⏳ 背景削除モデル (u2net) を読み込み中...")
 u2net_session = new_session("u2net")
 print("✨ u2net のロードが完了しました！")
 
-print("⏳ CLIP ゼロショット画像分類モデルを読み込み中...")
-clip_classifier = pipeline(
-    "zero-shot-image-classification",
-    model="openai/clip-vit-base-patch32",
-)
-print("✨ CLIPモデルのロードが完了しました！")
+PRIMARY_MODEL_NAME = "google/siglip-base-patch16-224"
+FALLBACK_MODEL_NAME = "openai/clip-vit-large-patch14"
+
+print(f"⏳ 高精度画像分類モデル ({PRIMARY_MODEL_NAME}) を読み込み中...")
+try:
+    clip_classifier = pipeline(
+        "zero-shot-image-classification",
+        model=PRIMARY_MODEL_NAME,
+    )
+    print(f"✨ {PRIMARY_MODEL_NAME} のロードが完了しました！")
+except Exception as e:
+    print(f"⚠️ {PRIMARY_MODEL_NAME} のロードに失敗しました ({e})。{FALLBACK_MODEL_NAME} に切り替えます...")
+    clip_classifier = pipeline(
+        "zero-shot-image-classification",
+        model=FALLBACK_MODEL_NAME,
+    )
+    print(f"✨ {FALLBACK_MODEL_NAME} のロードが完了しました！")
 
 
 # =========================================================
-# クローゼットデータ（wardrobe.json）読み書きヘルパー
+# ユーザー別クローゼットデータ（wardrobe.json）読み書きヘルパー
 # =========================================================
-def load_wardrobe() -> list:
-    if not os.path.exists(WARDROBE_FILE):
+def load_user_wardrobe(user_id: str) -> list:
+    paths = get_user_paths(user_id)
+    wardrobe_file = paths["wardrobe_file"]
+    if not os.path.exists(wardrobe_file):
         return []
-    with open(WARDROBE_FILE, "r", encoding="utf-8") as f:
-        items = json.load(f)
+    try:
+        with open(wardrobe_file, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+            if not content:
+                return []
+            items = json.loads(content)
+    except json.JSONDecodeError:
+        return []
 
-    # 既存データの日本語グループ表記への互換保証
     for item in items:
         item["color"] = map_to_color_group(item.get("color", "不明"))
-        item["category"] = map_to_category_group(item.get("category", "不明"))
     return items
 
 
-def save_wardrobe(items: list) -> None:
-    with open(WARDROBE_FILE, "w", encoding="utf-8") as f:
+def save_user_wardrobe(user_id: str, items: list) -> None:
+    paths = get_user_paths(user_id)
+    with open(paths["wardrobe_file"], "w", encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False, indent=2)
 
 
 # =========================================================
-# 画像解析関数（色・カテゴリー抽出・CLIP特徴ベクトル類似度検索）
+# 画像前処理・解析関数
 # =========================================================
+def remove_bg_and_autotrim(input_image: Image.Image) -> Image.Image:
+    rgba_img = remove(input_image, session=u2net_session)
+    alpha_np = np.array(rgba_img.split()[3])
+
+    ys, xs = np.where(alpha_np > 30)
+    if len(xs) > 0 and len(ys) > 0:
+        min_x, max_x = int(xs.min()), int(xs.max())
+        min_y, max_y = int(ys.min()), int(ys.max())
+
+        obj_w = max_x - min_x + 1
+        obj_h = max_y - min_y + 1
+
+        pad_x = max(8, int(obj_w * 0.06))
+        pad_y = max(8, int(obj_h * 0.06))
+
+        crop_left = max(0, min_x - pad_x)
+        crop_top = max(0, min_y - pad_y)
+        crop_right = min(rgba_img.width, max_x + pad_x + 1)
+        crop_bottom = min(rgba_img.height, max_y + pad_y + 1)
+
+        trimmed_rgba = rgba_img.crop((crop_left, crop_top, crop_right, crop_bottom))
+    else:
+        trimmed_rgba = rgba_img
+
+    side = max(trimmed_rgba.width, trimmed_rgba.height)
+    square_bg = Image.new("RGB", (side, side), (255, 255, 255))
+    offset_x = (side - trimmed_rgba.width) // 2
+    offset_y = (side - trimmed_rgba.height) // 2
+    square_bg.paste(trimmed_rgba, (offset_x, offset_y), mask=trimmed_rgba.split()[3])
+
+    return square_bg
+
+
 def analyze_clothing_color(img_rgb: Image.Image) -> str:
-    """
-    HSV色相大分類フィルター + Lab色空間による最頻色判定後、日本語10色グループへ統合
-    """
     np_img = np.array(img_rgb)
     bgr_img = cv2.cvtColor(np_img, cv2.COLOR_RGB2BGR)
 
@@ -351,39 +410,45 @@ def analyze_clothing_color(img_rgb: Image.Image) -> str:
 
 
 def predict_best_category(img_rgb: Image.Image) -> dict:
-    """
-    CLIPを用いて最もスコアが高いカテゴリーを抽出し、日本語9カテゴリーグループへ統合
-    """
     try:
-        predictions = clip_classifier(img_rgb, candidate_labels=PROMPT_LIST)
+        predictions = clip_classifier(
+            img_rgb,
+            candidate_labels=ALL_CATEGORY_PROMPTS,
+            hypothesis_template="a photo of a {}",
+        )
         if not predictions:
-            return {"category": "シューズ・バッグ・小物", "score": 0.0}
+            return {"category": "Tシャツ・カットソー", "score": 0.0}
 
-        top_pred = predictions[0]
-        best_prompt = top_pred["label"]
-        score = round(float(top_pred["score"]), 4)
-        raw_category = PROMPT_TO_CAT.get(best_prompt, "不明")
-        grouped_category = map_to_category_group(raw_category)
+        group_scores = {group_name: 0.0 for group_name in CATEGORY_9_GROUP_PROMPTS.keys()}
+        for pred in predictions:
+            group_name = PROMPT_TO_CATEGORY_GROUP.get(pred["label"])
+            if group_name:
+                group_scores[group_name] += float(pred["score"])
+
+        group_scores["シューズ・バッグ・小物"] *= ACCESSORY_PENALTY_WEIGHT
+
+        best_group = max(group_scores, key=group_scores.get)
+        best_score = round(group_scores[best_group], 4)
 
         return {
-            "category": grouped_category,
-            "score": score,
+            "category": best_group,
+            "score": best_score,
         }
     except Exception as e:
-        print(f"CLIP推論エラー: {e}")
-        return {"category": "シューズ・バッグ・小物", "score": 0.0}
+        print(f"画像分類推論エラー: {e}")
+        return {"category": "Tシャツ・カットソー", "score": 0.0}
 
 
 def extract_image_embedding(img_rgb: Image.Image) -> List[float]:
-    """
-    常駐済みのCLIP画像エンコーダから正規化済み特徴ベクトル（512次元）を抽出する
-    """
     try:
         inputs = clip_classifier.image_processor(images=img_rgb, return_tensors="pt")
         with torch.no_grad():
             features = clip_classifier.model.get_image_features(**inputs)
-            if hasattr(features, "pooler_output"):
-                features = features.pooler_output
+            if not isinstance(features, torch.Tensor):
+                if hasattr(features, "pooler_output") and features.pooler_output is not None:
+                    features = features.pooler_output
+                elif hasattr(features, "last_hidden_state"):
+                    features = features.last_hidden_state[:, 0, :]
             features = features / features.norm(dim=-1, keepdim=True)
         return features[0].cpu().numpy().tolist()
     except Exception as e:
@@ -392,9 +457,6 @@ def extract_image_embedding(img_rgb: Image.Image) -> List[float]:
 
 
 def find_most_similar_item(embedding: List[float], wardrobe: List[dict]) -> Optional[dict]:
-    """
-    登録済みクローゼットから最も視覚的類似度が高いアイテムを検索する（しきい値: 0.85以上）
-    """
     if not embedding or not wardrobe:
         return None
 
@@ -408,13 +470,15 @@ def find_most_similar_item(embedding: List[float], wardrobe: List[dict]) -> Opti
         if not item_emb:
             continue
         cand_vec = np.array(item_emb, dtype=np.float32)
+        if target_vec.shape != cand_vec.shape:
+            continue
+
         sim = float(np.dot(target_vec, cand_vec))
         if sim > best_sim:
             best_sim = sim
             best_item = item
             best_index = idx + 1
 
-    # 類似度 85% (0.85) 以上を類似候補として検出
     if best_item is not None and best_sim >= 0.85:
         return {
             "item_id": best_item["id"],
@@ -430,7 +494,138 @@ def find_most_similar_item(embedding: List[float], wardrobe: List[dict]) -> Opti
 
 
 # =========================================================
-# API エンドポイント
+# 認証 API エンドポイント（新規登録・ログイン・自動ログイン検証・ログアウト）
+# =========================================================
+class AuthRequest(BaseModel):
+    user_id: str
+    password: str
+
+
+@app.post("/auth/register")
+async def register_account(req: AuthRequest):
+    user_id = req.user_id.strip()
+    password = req.password
+
+    if not validate_user_id(user_id):
+        return {
+            "status": "error",
+            "message": "ユーザーIDは3〜32文字の半角英数字・ハイフン(-)・アンダースコア(_)で入力してください。",
+        }
+    if len(password) < 4:
+        return {
+            "status": "error",
+            "message": "パスワードは4文字以上で設定してください。",
+        }
+
+    db = load_auth_db()
+    if user_id in db:
+        return {
+            "status": "error",
+            "message": "このユーザーIDはすでに登録されています。別のIDを指定するかログインしてください。",
+        }
+
+    salt = secrets.token_hex(16)
+    pw_hash = hash_password(password, salt)
+    token = secrets.token_urlsafe(32)
+
+    db[user_id] = {
+        "salt": salt,
+        "password_hash": pw_hash,
+        "tokens": [token],
+        "created_at": datetime.now().isoformat(),
+    }
+    save_auth_db(db)
+
+    # ユーザー専用ディレクトリを初期化
+    get_user_paths(user_id)
+
+    return {
+        "status": "success",
+        "user_id": user_id,
+        "token": token,
+    }
+
+
+@app.post("/auth/login")
+async def login_account(req: AuthRequest):
+    user_id = req.user_id.strip()
+    password = req.password
+
+    db = load_auth_db()
+    user_info = db.get(user_id)
+    if not user_info:
+        return {
+            "status": "error",
+            "message": "ユーザーIDまたはパスワードが正しくありません。",
+        }
+
+    expected_hash = hash_password(password, user_info["salt"])
+    if not secrets.compare_digest(expected_hash, user_info["password_hash"]):
+        return {
+            "status": "error",
+            "message": "ユーザーIDまたはパスワードが正しくありません。",
+        }
+
+    token = secrets.token_urlsafe(32)
+    tokens = user_info.get("tokens", [])
+    tokens.append(token)
+    # 1アカウントあたりの同時保持トークンは最新5端末分までに制限
+    user_info["tokens"] = tokens[-5:]
+    db[user_id] = user_info
+    save_auth_db(db)
+
+    return {
+        "status": "success",
+        "user_id": user_id,
+        "token": token,
+    }
+
+
+@app.get("/auth/me")
+async def verify_auto_login(authorization: Optional[str] = Header(None)):
+    """2回目以降の自動ログイン用：保存済みトークンの有効性を確認"""
+    user_id = verify_token_and_get_user(authorization)
+    return {
+        "status": "success",
+        "user_id": user_id,
+    }
+
+
+@app.post("/auth/logout")
+async def logout_account(authorization: Optional[str] = Header(None)):
+    """ログアウト：該当トークンを無効化"""
+    if authorization and authorization.startswith("Bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+        db = load_auth_db()
+        for user_id, info in db.items():
+            if token in info.get("tokens", []):
+                info["tokens"] = [t for t in info["tokens"] if t != token]
+                save_auth_db(db)
+                break
+    return {"status": "success"}
+
+
+# =========================================================
+# 保護された画像配信エンドポイント（本人のトークンでのみ閲覧可能）
+# =========================================================
+@app.get("/user-images/{user_id}/{filename}")
+async def get_user_image(user_id: str, filename: str, token: str = Query("")):
+    if not verify_user_token_direct(user_id, token):
+        raise HTTPException(status_code=403, detail="この画像へのアクセス権限がありません。")
+
+    # ファイル名のパストラバーサル防止
+    safe_filename = os.path.basename(filename)
+    paths = get_user_paths(user_id)
+    file_path = os.path.join(paths["images_dir"], safe_filename)
+
+    if not os.path.exists(file_path):
+        raise HTTPException(status_code=404, detail="画像が見つかりません。")
+
+    return FileResponse(file_path)
+
+
+# =========================================================
+# クローゼット操作 API エンドポイント（すべて認証必須・ユーザー別分離）
 # =========================================================
 class RegisterItemRequest(BaseModel):
     item_id: str
@@ -445,37 +640,33 @@ class RegisterItemRequest(BaseModel):
 
 
 @app.post("/analyze-image")
-async def analyze_image(file: UploadFile = File(...)):
-    """
-    ステップ1: 背景削除、日本語グループ化された色・カテゴリー抽出、類似服検索、重複先読みを行う
-    """
+async def analyze_image(
+    file: UploadFile = File(...),
+    authorization: Optional[str] = Header(None),
+):
+    user_id = verify_token_and_get_user(authorization)
+    paths = get_user_paths(user_id)
+
     try:
         contents = await file.read()
         input_image = Image.open(io.BytesIO(contents)).convert("RGB")
 
-        # u2net で背景削除＆白背景合成
-        output_image_rgba = remove(input_image, session=u2net_session)
-        bg = Image.new("RGB", output_image_rgba.size, (255, 255, 255))
-        bg.paste(output_image_rgba, mask=output_image_rgba.split()[3])
+        processed_bg = remove_bg_and_autotrim(input_image)
 
-        # 固有IDで切り抜き画像を保存
         item_id = f"item_{uuid.uuid4().hex[:8]}"
         filename = f"{item_id}.jpg"
-        save_path = os.path.join(IMAGES_DIR, filename)
-        bg.save(save_path, "JPEG")
+        save_path = os.path.join(paths["images_dir"], filename)
+        processed_bg.save(save_path, "JPEG")
 
-        # 色・カテゴリー・CLIP特徴ベクトルの抽出
-        detected_color = analyze_clothing_color(bg)
-        cat_result = predict_best_category(bg)
+        detected_color = analyze_clothing_color(processed_bg)
+        cat_result = predict_best_category(processed_bg)
         detected_category = cat_result["category"]
-        embedding = extract_image_embedding(bg)
+        embedding = extract_image_embedding(processed_bg)
 
-        current_wardrobe = load_wardrobe()
+        current_wardrobe = load_user_wardrobe(user_id)
 
-        # 既登録アイテムとの視覚的類似度チェック
         similar_item = find_most_similar_item(embedding, current_wardrobe)
 
-        # 「別の服」として登録した場合の重複状況（3着以上になるか）
         virtual_wardrobe_diff = current_wardrobe + [{
             "color": detected_color,
             "category": detected_category,
@@ -486,7 +677,6 @@ async def analyze_image(file: UploadFile = File(...)):
             detected_color, detected_category, is_same_item=False
         )
 
-        # 「同じ服」として登録した場合の重複状況（重複カウント除外）
         dup_status_if_same = {
             "has_duplicate_color": False,
             "has_duplicate_category": False,
@@ -495,7 +685,7 @@ async def analyze_image(file: UploadFile = File(...)):
         return {
             "status": "success",
             "item_id": item_id,
-            "image_url": f"/images/{filename}",
+            "image_url": f"/user-images/{user_id}/{filename}",
             "color": detected_color,
             "category": detected_category,
             "confidence": cat_result["score"],
@@ -506,23 +696,25 @@ async def analyze_image(file: UploadFile = File(...)):
             "dup_status_if_same": dup_status_if_same,
         }
     except Exception as e:
-        print(f"画像解析エラー: {str(e)}")
+        print(f"[{user_id}] 画像解析エラー: {str(e)}")
         return {"status": "error", "message": str(e)}
 
 
 @app.post("/register-item")
-async def register_item(req: RegisterItemRequest):
-    """
-    ステップ2: 質問回答と同一服判定を受け取り、保存した上で全アイテムのスコアを再計算する
-    """
+async def register_item(
+    req: RegisterItemRequest,
+    authorization: Optional[str] = Header(None),
+):
+    user_id = verify_token_and_get_user(authorization)
+
     try:
-        wardrobe = load_wardrobe()
+        wardrobe = load_user_wardrobe(user_id)
 
         new_item = {
             "id": req.item_id,
             "image_url": req.image_url,
             "color": map_to_color_group(req.color),
-            "category": map_to_category_group(req.category),
+            "category": req.category,
             "answers": req.answers,
             "embedding": req.embedding,
             "has_similar_candidate": req.has_similar_candidate,
@@ -531,12 +723,10 @@ async def register_item(req: RegisterItemRequest):
         }
         wardrobe.append(new_item)
 
-        # 全アイテムのスコアを一括再計算
         updated_wardrobe = DeclutterScorer.recalculate_all(wardrobe)
-        save_wardrobe(updated_wardrobe)
+        save_user_wardrobe(user_id, updated_wardrobe)
 
         registered_item = next(item for item in updated_wardrobe if item["id"] == req.item_id)
-        # レスポンスでは巨大なembedding配列を除外して返す
         clean_registered = {k: v for k, v in registered_item.items() if k != "embedding"}
         summary = DeclutterScorer.summarize_wardrobe(updated_wardrobe)
 
@@ -546,18 +736,17 @@ async def register_item(req: RegisterItemRequest):
             "summary": summary,
         }
     except Exception as e:
-        print(f"登録エラー: {str(e)}")
+        print(f"[{user_id}] 登録エラー: {str(e)}")
         return {"status": "error", "message": str(e)}
 
 
 @app.get("/diagnose")
-async def diagnose_wardrobe():
-    """
-    クローゼット全体の集計診断
-    """
-    wardrobe = load_wardrobe()
+async def diagnose_wardrobe(authorization: Optional[str] = Header(None)):
+    user_id = verify_token_and_get_user(authorization)
+
+    wardrobe = load_user_wardrobe(user_id)
     updated_wardrobe = DeclutterScorer.recalculate_all(wardrobe)
-    save_wardrobe(updated_wardrobe)
+    save_user_wardrobe(user_id, updated_wardrobe)
 
     summary = DeclutterScorer.summarize_wardrobe(updated_wardrobe)
     return {
@@ -567,13 +756,12 @@ async def diagnose_wardrobe():
 
 
 @app.get("/closet")
-async def get_closet():
-    """
-    クローゼットの登録一覧（通信軽量化のためembeddingは除外して返す）
-    """
-    wardrobe = load_wardrobe()
+async def get_closet(authorization: Optional[str] = Header(None)):
+    user_id = verify_token_and_get_user(authorization)
+
+    wardrobe = load_user_wardrobe(user_id)
     updated_wardrobe = DeclutterScorer.recalculate_all(wardrobe)
-    save_wardrobe(updated_wardrobe)
+    save_user_wardrobe(user_id, updated_wardrobe)
 
     clean_items = [
         {k: v for k, v in item.items() if k != "embedding"}

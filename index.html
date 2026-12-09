@@ -226,7 +226,7 @@
         }
 
         /* =========================================
-           サマリーカード（画像1枚目準拠）
+           サマリーカード
            ========================================= */
         .summary-grid-2 {
             display: grid;
@@ -587,6 +587,18 @@
             background: #c5bbb2;
             cursor: not-allowed;
         }
+        .secondary-btn {
+            width: 100%;
+            background: var(--bg-cream);
+            color: var(--accent-brown);
+            border: 1px solid var(--accent-taupe);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
         .save-btn {
             width: 100%;
             background: var(--keep-green);
@@ -840,6 +852,146 @@
             font-size: 22px;
             color: var(--accent-brown);
         }
+
+        /* =========================================
+           案A：初回チュートリアルモーダル（My Closet配色統合）
+           ========================================= */
+        .tutorial-modal-box {
+            background: var(--card-white);
+            width: 100%;
+            max-width: 390px;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 16px 36px rgba(44, 37, 32, 0.25);
+            animation: popIn 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+        .tutorial-header {
+            background: var(--bg-beige);
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .tutorial-step-badge {
+            background: var(--accent-brown);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+        }
+        .tutorial-skip-btn {
+            background: rgba(255, 255, 255, 0.65);
+            color: var(--text-muted);
+            border: 1px solid var(--border-soft);
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            width: auto;
+            margin: 0;
+        }
+        .tutorial-skip-btn:hover {
+            background: #ffffff;
+            color: var(--text-dark);
+        }
+        .tutorial-body {
+            padding: 22px 20px 14px;
+            text-align: center;
+        }
+        .tutorial-icon {
+            font-size: 46px;
+            line-height: 1.1;
+            margin-bottom: 10px;
+        }
+        .tutorial-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-dark);
+            margin: 0 0 12px;
+            line-height: 1.35;
+        }
+        .tutorial-desc {
+            background: var(--bg-cream);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 13px 14px;
+            font-size: 13px;
+            line-height: 1.65;
+            color: var(--text-dark);
+            text-align: left;
+        }
+        .tutorial-desc ul {
+            margin: 6px 0 0;
+            padding-left: 18px;
+        }
+        .tutorial-desc li {
+            margin-bottom: 5px;
+        }
+        .tutorial-tip {
+            margin-top: 10px;
+            background: #fdf8ee;
+            border: 1px solid #eedcb8;
+            border-radius: 12px;
+            padding: 10px 12px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--accent-brown);
+            text-align: left;
+        }
+        .tutorial-dots {
+            display: flex;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 16px;
+        }
+        .tutorial-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #dcd2c7;
+            transition: all 0.2s;
+        }
+        .tutorial-dot.active {
+            width: 22px;
+            border-radius: 999px;
+            background: var(--accent-brown);
+        }
+        .tutorial-footer {
+            display: flex;
+            gap: 10px;
+            padding: 12px 20px 20px;
+        }
+        .tutorial-prev-btn {
+            flex: 1;
+            background: #efeae4;
+            color: var(--text-dark);
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 0;
+        }
+        .tutorial-next-btn {
+            flex: 2;
+            background: var(--accent-brown);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 0;
+        }
+        .tutorial-next-btn.finish {
+            background: var(--keep-green);
+        }
     </style>
 </head>
 <body>
@@ -897,6 +1049,13 @@
                     <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <circle cx="11" cy="11" r="8"></circle>
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </button>
+                <button type="button" class="header-icon-btn" id="openTutorialHeaderBtn" title="使い方ガイド">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
                     </svg>
                 </button>
                 <button type="button" class="header-icon-btn" id="headerSettingsBtn" title="マイページ・設定">
@@ -1174,12 +1333,13 @@
                 <div id="mypageSummaryBox" style="background: var(--bg-cream); padding: 12px; border-radius: 12px; font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
                     読み込み中...
                 </div>
+                <button type="button" id="openTutorialMypageBtn" class="secondary-btn">📖 アプリの使い方（チュートリアル）を見る</button>
                 <button type="button" id="logoutBtn" class="primary-btn" style="background: #6c625b;">ログアウト</button>
             </div>
         </section>
 
         <!-- =========================================================
-             下部ナビゲーションバー（ホーム削除 → 手放す追加）
+             下部ナビゲーションバー
              ========================================================= -->
         <nav class="bottom-nav">
             <!-- 1. クローゼット -->
@@ -1190,7 +1350,7 @@
                 <span>クローゼット</span>
             </button>
 
-            <!-- 2. 手放す（新規追加） -->
+            <!-- 2. 手放す -->
             <button type="button" class="nav-item" data-target="viewDeclutter" data-title="手放す候補">
                 <span class="nav-badge" id="navDiscardBadge" style="display: none;">0</span>
                 <svg viewBox="0 0 24 24">
@@ -1234,6 +1394,29 @@
             </button>
         </nav>
 
+    </div>
+</div>
+
+<!-- =========================================================
+     案A：初回チュートリアルモーダル（スライド形式）
+     ========================================================= -->
+<div id="tutorialModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+    <div class="tutorial-modal-box">
+        <div class="tutorial-header">
+            <span id="tutorialStepBadge" class="tutorial-step-badge">STEP 1 / 5</span>
+            <button type="button" id="tutorialSkipBtn" class="tutorial-skip-btn">スキップ ✕</button>
+        </div>
+        <div class="tutorial-body">
+            <div id="tutorialIcon" class="tutorial-icon">👗</div>
+            <h3 id="tutorialTitle" class="tutorial-title">タイトル</h3>
+            <div id="tutorialDesc" class="tutorial-desc"></div>
+            <div id="tutorialTip" class="tutorial-tip" style="display: none;"></div>
+            <div id="tutorialDots" class="tutorial-dots"></div>
+        </div>
+        <div class="tutorial-footer">
+            <button type="button" id="tutorialPrevBtn" class="tutorial-prev-btn">← 戻る</button>
+            <button type="button" id="tutorialNextBtn" class="tutorial-next-btn">次へ →</button>
+        </div>
     </div>
 </div>
 
@@ -1289,6 +1472,122 @@
     let currentSearchQuery = "";
     let currentDeclutterTab = "recommended";
     let pendingDeleteItem = null;
+
+    // =========================================================
+    // 案A：初回チュートリアル制御
+    // =========================================================
+    const TUTORIAL_SLIDES = [
+        {
+            icon: "👗",
+            title: "ようこそ！My Closet へ",
+            desc: `手持ちの服を写真で登録するだけで、AIが<strong>カテゴリー・色・着用シーズン</strong>を自動判定し、客観的な<strong>「断捨離スコア」</strong>を算出するクローゼット管理アプリです。`,
+            tip: "💡 登録した服のデータはあなた専用のアカウントに安全に保存されます。"
+        },
+        {
+            icon: "📷",
+            title: "服を「1着だけ」枠に収めて登録",
+            desc: `画面中央下の<strong>「カメラ・追加」</strong>から服の写真を選びます。<ul><li><strong>解析したい服【1着だけ】</strong>が枠内に収まるように四隅を調整してください。</li><li>全身コーデ写真の場合は、トップスかボトムスのどちらか1着だけを囲みます。</li></ul>`,
+            tip: "💡 他の服や余計な背景が入らないように囲むと、AIの判定精度がグッと上がります。"
+        },
+        {
+            icon: "🧠",
+            title: "AI解析と簡単な質問への回答",
+            desc: `「画像をAI解析する」を押すと、属性とシーズンが自動入力されます。<ul><li>判定結果が異なる場合はプルダウンから<strong>手動修正</strong>できます。</li><li>「最後に着た時期」や「コーデの想像」に答えて保存すると診断完了です。</li></ul>`,
+            tip: "💡 季節外の服（冬に半袖を登録など）は、自動でオフシーズン補正が適用されます。"
+        },
+        {
+            icon: "🗂️",
+            title: "2つの管理画面の使い分け",
+            desc: `下部メニューから目的に合わせて画面を切り替えられます。<ul><li><strong>「クローゼット」</strong>：断捨離スコアを表示せず、手持ちの服をジャンルや色で楽しく管理する画面。</li><li><strong>「手放す」</strong>：断捨離スコアが高い服を確認し、整理を実行する専用画面。</li></ul>`,
+            tip: "💡 クローゼット画面ではお気に入り（♥）登録や今週の着用率もチェックできます。"
+        },
+        {
+            icon: "🔄",
+            title: "自動再計算＆さあ始めましょう！",
+            desc: `同じ色や同じカテゴリーの服が<strong>3着以上</strong>になると重複判定が働きます。<br>服を追加・削除するたびに、<strong>クローゼット全体のスコアが自動で最新状態に再計算</strong>されます。`,
+            tip: "✨ 使い方はヘッダー右上の「？」ボタンやマイページからいつでも見返せます。"
+        }
+    ];
+
+    let currentTutorialIndex = 0;
+    const tutorialModal = document.getElementById('tutorialModal');
+
+    function renderTutorialSlide() {
+        const slide = TUTORIAL_SLIDES[currentTutorialIndex];
+        const total = TUTORIAL_SLIDES.length;
+
+        document.getElementById('tutorialStepBadge').textContent = `STEP ${currentTutorialIndex + 1} / ${total}`;
+        document.getElementById('tutorialIcon').textContent = slide.icon;
+        document.getElementById('tutorialTitle').textContent = slide.title;
+        document.getElementById('tutorialDesc').innerHTML = slide.desc;
+
+        const tipEl = document.getElementById('tutorialTip');
+        if (slide.tip) {
+            tipEl.innerHTML = slide.tip;
+            tipEl.style.display = 'block';
+        } else {
+            tipEl.style.display = 'none';
+        }
+
+        const dotsEl = document.getElementById('tutorialDots');
+        dotsEl.innerHTML = TUTORIAL_SLIDES.map((_, idx) =>
+            `<span class="tutorial-dot ${idx === currentTutorialIndex ? 'active' : ''}"></span>`
+        ).join('');
+
+        const prevBtn = document.getElementById('tutorialPrevBtn');
+        const nextBtn = document.getElementById('tutorialNextBtn');
+        prevBtn.style.visibility = currentTutorialIndex === 0 ? 'hidden' : 'visible';
+
+        if (currentTutorialIndex === total - 1) {
+            nextBtn.textContent = "さっそく1着目を登録する！";
+            nextBtn.classList.add('finish');
+        } else {
+            nextBtn.textContent = "次へ →";
+            nextBtn.classList.remove('finish');
+        }
+    }
+
+    function openTutorialModal() {
+        currentTutorialIndex = 0;
+        renderTutorialSlide();
+        tutorialModal.classList.add('open');
+    }
+
+    function closeTutorialModal(goToAddTab = false) {
+        tutorialModal.classList.remove('open');
+        if (goToAddTab) {
+            switchTab('viewAdd', '服を登録');
+        }
+    }
+
+    document.getElementById('tutorialPrevBtn').addEventListener('click', () => {
+        if (currentTutorialIndex > 0) {
+            currentTutorialIndex--;
+            renderTutorialSlide();
+        }
+    });
+
+    document.getElementById('tutorialNextBtn').addEventListener('click', () => {
+        if (currentTutorialIndex < TUTORIAL_SLIDES.length - 1) {
+            currentTutorialIndex++;
+            renderTutorialSlide();
+        } else {
+            closeTutorialModal(true);
+        }
+    });
+
+    document.getElementById('tutorialSkipBtn').addEventListener('click', () => {
+        closeTutorialModal(false);
+    });
+
+    document.getElementById('openTutorialHeaderBtn').addEventListener('click', openTutorialModal);
+    document.getElementById('openTutorialMypageBtn').addEventListener('click', openTutorialModal);
+
+    tutorialModal.addEventListener('click', (e) => {
+        if (e.target === tutorialModal) {
+            closeTutorialModal(false);
+        }
+    });
 
     // ユーザーごとの「手放したアイテム累計数」と「お気に入りIDセット」
     function getReleasedCountKey() {
@@ -1381,7 +1680,7 @@
         document.getElementById('authSubmitBtn').textContent = "新規アカウントを作成";
     });
 
-    async function enterMainApp(userId, token) {
+    async function enterMainApp(userId, token, isNewRegistration = false) {
         authToken = token;
         currentUserId = userId;
         localStorage.setItem(STORAGE_TOKEN_KEY, token);
@@ -1392,6 +1691,11 @@
         mainAppSection.style.display = 'block';
 
         await refreshAllData();
+
+        // 新規登録直後のみ初回チュートリアルモーダルを表示
+        if (isNewRegistration) {
+            openTutorialModal();
+        }
     }
 
     function handleForceLogout(msg = "") {
@@ -1400,6 +1704,7 @@
         cachedClosetItems = [];
         localStorage.removeItem(STORAGE_TOKEN_KEY);
         localStorage.removeItem(STORAGE_USER_KEY);
+        closeTutorialModal(false);
         mainAppSection.style.display = 'none';
         authSection.style.display = 'flex';
         if (msg) showAuthError(msg);
@@ -1416,7 +1721,8 @@
         const btn = document.getElementById('authSubmitBtn');
         btn.disabled = true;
         try {
-            const ep = authMode === "register" ? "/auth/register" : "/auth/login";
+            const isRegister = (authMode === "register");
+            const ep = isRegister ? "/auth/register" : "/auth/login";
             const res = await fetch(`${API_BASE}${ep}`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -1425,7 +1731,7 @@
             const data = await res.json();
             if (data.status === "success") {
                 document.getElementById('authPassword').value = "";
-                await enterMainApp(data.user_id, data.token);
+                await enterMainApp(data.user_id, data.token, isRegister);
             } else {
                 showAuthError(data.message || "認証に失敗しました。");
             }
@@ -1460,7 +1766,7 @@
             if (res.ok) {
                 const data = await res.json();
                 if (data.status === "success") {
-                    await enterMainApp(data.user_id, authToken);
+                    await enterMainApp(data.user_id, authToken, false);
                     return;
                 }
             }
@@ -1538,7 +1844,6 @@
         document.getElementById('closetTotalLabel').textContent = `${total} 点`;
         document.getElementById('closetTotalBig').textContent = total;
 
-        // 今週の着用率（Q1が「1週間以内」または「1か月以内」の割合）
         const activeCount = cachedClosetItems.filter(i => {
             const q1 = i.answers && i.answers.Q1;
             return q1 === "1週間以内" || q1 === "1か月以内";
@@ -1611,7 +1916,6 @@
         document.getElementById('tabCntKeep').textContent = keepItems.length;
         document.getElementById('tabCntAll').textContent = cachedClosetItems.length;
 
-        // 下部ナビバッジ更新
         const badge = document.getElementById('navDiscardBadge');
         if (discardItems.length > 0) {
             badge.textContent = discardItems.length;
@@ -1732,7 +2036,6 @@
                 confirmModal.classList.remove('open');
                 pendingDeleteItem = null;
 
-                // 手放した数をカウントアップ＆表示更新
                 const newReleasedTotal = incrementReleasedCount();
                 cachedClosetItems = data.closet_items || [];
                 renderClosetView();
@@ -1740,7 +2043,6 @@
                 renderCalendarView();
                 renderMypageView(data.summary);
 
-                // 達成感演出モーダルを表示
                 document.getElementById('celebrationMessage').innerHTML =
                     `「<strong>${targetItem.category}</strong>」を手放しました。お疲れ様です！<br>` +
                     `クローゼットがすっきり整いましたね。`;

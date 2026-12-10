@@ -1,6 +1,7 @@
 from fastapi import FastAPI, File, Form, UploadFile, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from typing import Dict, List, Optional
 from collections import Counter
@@ -15,13 +16,23 @@ import secrets
 import numpy as np
 import cv2
 import torch
-from PIL import Image
+from PIL import Image, ImageOps
 from rembg import remove, new_session
 from transformers import pipeline
 
 from scorer import DeclutterScorer
+from prompts_config import (
+    CLOTHING_GATE_PROMPTS,
+    CATEGORY_9_GROUP_PROMPTS,
+    COLOR_GROUP_MAP,
+)
+
 
 app = FastAPI()
+
+# static/tutorial/step1.png を /static/tutorial/step1.png で配信できるようにする
+os.makedirs("static/tutorial", exist_ok=True)
+app.mount("/static", StaticFiles(directory="static"), name="static")
 
 app.add_middleware(
     CORSMiddleware,
@@ -107,42 +118,6 @@ def verify_user_token_direct(user_id: str, token: str) -> bool:
     return token in user_info.get("tokens", [])
 
 
-# =========================================================
-# 1. 色グループ統合マッピング定義（日本語10グループ）
-# =========================================================
-COLOR_GROUP_MAP = {
-    "black": "ブラック系", "charcoal": "ブラック系", "darkslategray": "ブラック系", "dimgray": "ブラック系",
-    "ブラック": "ブラック系", "黒": "ブラック系", "チャコール": "ブラック系",
-    "white": "ホワイト系", "aliceblue": "ホワイト系", "antiquewhite": "ホワイト系", "linen": "ホワイト系", "seashell": "ホワイト系",
-    "ホワイト": "ホワイト系", "白": "ホワイト系", "オフホワイト": "ホワイト系",
-    "gray": "グレー系", "grey": "グレー系", "darkgray": "グレー系", "lightgray": "グレー系",
-    "silver": "グレー系", "gainsboro": "グレー系", "slategray": "グレー系", "lightslategray": "グレー系",
-    "グレー": "グレー系", "シルバー": "グレー系",
-    "navy blue": "ネイビー系", "navy": "ネイビー系", "midnightblue": "ネイビー系", "darkslateblue": "ネイビー系",
-    "ネイビー": "ネイビー系", "紺": "ネイビー系",
-    "blue": "ブルー系", "steelblue": "ブルー系", "lightsteelblue": "ブルー系", "deepskyblue": "ブルー系",
-    "dodgerblue": "ブルー系", "powderblue": "ブルー系", "lightblue": "ブルー系", "cadetblue": "ブルー系",
-    "ブルー": "ブルー系", "青": "ブルー系", "水色": "ブルー系",
-    "brown": "ブラウン・ベージュ系", "sienna": "ブラウン・ベージュ系", "beige": "ブラウン・ベージュ系",
-    "khaki": "ブラウン・ベージュ系", "darkkhaki": "ブラウン・ベージュ系", "wheat": "ブラウン・ベージュ系",
-    "burlywood": "ブラウン・ベージュ系", "palegoldenrod": "ブラウン・ベージュ系", "sandybrown": "ブラウン・ベージュ系",
-    "navajowhite": "ブラウン・ベージュ系", "rosybrown": "ブラウン・ベージュ系",
-    "ブラウン": "ブラウン・ベージュ系", "茶": "ブラウン・ベージュ系", "ベージュ": "ブラウン・ベージュ系", "カーキ": "ブラウン・ベージュ系",
-    "green": "グリーン系", "darkseagreen": "グリーン系", "seagreen": "グリーン系", "darkolivegreen": "グリーン系",
-    "mediumaquamarine": "グリーン系", "yellowgreen": "グリーン系", "darkcyan": "グリーン系",
-    "グリーン": "グリーン系", "緑": "グリーン系", "オリーブ": "グリーン系",
-    "red": "レッド・ピンク系", "crimson": "レッド・ピンク系", "firebrick": "レッド・ピンク系",
-    "indianred": "レッド・ピンク系", "tomato": "レッド・ピンク系", "orangered": "レッド・ピンク系",
-    "hotpink": "レッド・ピンク系", "mistyrose": "レッド・ピンク系", "pink": "レッド・ピンク系",
-    "レッド": "レッド・ピンク系", "赤": "レッド・ピンク系", "ピンク": "レッド・ピンク系",
-    "yellow": "イエロー・オレンジ系", "goldenrod": "イエロー・オレンジ系", "orange": "イエロー・オレンジ系",
-    "イエロー": "イエロー・オレンジ系", "黄": "イエロー・オレンジ系", "オレンジ": "イエロー・オレンジ系",
-    "purple": "パープル系", "mediumpurple": "パープル系", "mediumorchid": "パープル系",
-    "plum": "パープル系", "slateblue": "パープル系",
-    "パープル": "パープル系", "紫": "パープル系",
-}
-
-
 def map_to_color_group(raw_color: str) -> str:
     if not raw_color or raw_color == "不明":
         return "その他・不明"
@@ -158,80 +133,10 @@ def map_to_color_group(raw_color: str) -> str:
 
 
 # =========================================================
-# 2. 非衣類ゲート判定＆9グループ＆着用シーズンプロンプト定義
+# 2. 非衣類ゲート判定＆9グループ＆着用シーズンプロンプト構築
 # =========================================================
-CLOTHING_GATE_PROMPTS = {
-    "clothing": [
-        "piece of clothing or wearable garment",
-        "fashion apparel item such as shirt, jacket, sweater, pants, dress, or skirt",
-        "shoes, handbag, backpack, or fashion accessory",
-    ],
-    "non_clothing": [
-        "animal, pet, cat, or dog",
-        "text document, printed paper, chart, or numbers",
-        "landscape, food, electronics, or household object",
-    ],
-}
-
-ALL_GATE_PROMPTS = CLOTHING_GATE_PROMPTS["clothing"] + CLOTHING_GATE_PROMPTS["non_clothing"]
+ALL_GATE_PROMPTS = CLOTHING_GATE_PROMPTS["positive"] + CLOTHING_GATE_PROMPTS["negative"]
 CLOTHING_SCORE_THRESHOLD = 0.45
-
-CATEGORY_9_GROUP_PROMPTS = {
-    "Tシャツ・カットソー": [
-        "short-sleeve cotton t-shirt",
-        "long-sleeve t-shirt or athletic jersey top",
-        "crewneck or v-neck casual tee shirt",
-        "sleeveless tank top or camisole shirt",
-    ],
-    "シャツ・ブラウス": [
-        "collared button-up shirt",
-        "formal dress shirt with collar and buttons",
-        "women's woven blouse or tunic shirt",
-        "casual button-down collared shirt",
-    ],
-    "スウェット・ニット": [
-        "knitted wool or cotton sweater",
-        "pullover sweatshirt or fleece hoodie",
-        "buttoned knit cardigan sweater",
-        "half-zip pullover sweatshirt or knit top",
-    ],
-    "ジャケット・アウター": [
-        "tailored blazer or suit jacket",
-        "zip-up outerwear jacket or windbreaker",
-        "winter coat, trench coat, or padded jacket",
-        "denim jacket or leather jacket",
-    ],
-    "パンツ・ボトムス": [
-        "pair of full-length trousers or slacks",
-        "pair of blue or black denim jeans",
-        "pair of chino pants or cargo pants",
-        "pair of sweatpants or leggings pants",
-    ],
-    "ショートパンツ": [
-        "pair of knee-length cargo or chino shorts",
-        "pair of athletic gym shorts",
-        "pair of denim short pants",
-        "pair of casual summer shorts",
-    ],
-    "スカート": [
-        "women's pleated skirt",
-        "women's flared midi or maxi skirt",
-        "women's denim or pencil mini skirt",
-        "skirt garment",
-    ],
-    "ワンピース・セットアップ": [
-        "women's one-piece dress",
-        "sleeveless sundress or evening gown",
-        "matching two-piece clothing set or jumpsuit",
-        "long tunic dress",
-    ],
-    "シューズ・バッグ・小物": [
-        "pair of sneakers, dress shoes, or sandals",
-        "leather handbag, tote bag, or backpack",
-        "wristwatch, leather belt, or baseball cap",
-        "pair of boots or flip flops",
-    ],
-}
 
 ACCESSORY_PENALTY_WEIGHT = 0.72
 
@@ -298,7 +203,7 @@ def load_color_palette() -> dict:
 
 COLOR_PALETTE = load_color_palette()
 print("🎨 カラーパレット読み込み完了")
-print("👕 日本語9グループ＆着用シーズンプロンプト構築完了")
+print("👕 外部プロンプト設定ファイル (prompts_config.py) 読み込み完了")
 
 print("⏳ 背景削除モデル (u2net) を読み込み中...")
 u2net_session = new_session("u2net")
@@ -356,18 +261,43 @@ def save_user_wardrobe(user_id: str, items: list) -> None:
 # =========================================================
 # 画像前処理・解析関数
 # =========================================================
+def add_padding_for_ai(pil_img: Image.Image, pad_ratio: float = 0.15) -> Image.Image:
+    """
+    画面いっぱいに写った服のアップ画像でもAIが全体像を認識しやすいよう、
+    推論用の一時画像にのみ周囲15%の白い余白を追加する
+    """
+    w, h = pil_img.size
+    pad_w = int(w * pad_ratio)
+    pad_h = int(h * pad_ratio)
+    return ImageOps.expand(pil_img, border=(pad_w, pad_h, pad_w, pad_h), fill=(255, 255, 255))
+
+
 def check_is_clothing(img_rgb: Image.Image) -> dict:
     try:
+        # 画面いっぱいの構図による誤判定を防ぐため白余白を付与して判定
+        padded_img = add_padding_for_ai(img_rgb, pad_ratio=0.15)
+
+        # prompts_config.py の CLOTHING_GATE_PROMPTS は完全な英文フレーズのため
+        # hypothesis_template="{}" でそのままモデルに渡す
         preds = clip_classifier(
-            img_rgb,
+            padded_img,
             candidate_labels=ALL_GATE_PROMPTS,
-            hypothesis_template="a photo of a {}",
+            hypothesis_template="{}",
         )
         if not preds:
             return {"is_clothing": True, "clothing_score": 1.0}
 
-        clothing_set = set(CLOTHING_GATE_PROMPTS["clothing"])
-        clothing_score = sum(float(p["score"]) for p in preds if p["label"] in clothing_set)
+        pos_set = set(CLOTHING_GATE_PROMPTS["positive"])
+        neg_set = set(CLOTHING_GATE_PROMPTS["negative"])
+
+        pos_scores = [float(p["score"]) for p in preds if p["label"] in pos_set]
+        neg_scores = [float(p["score"]) for p in preds if p["label"] in neg_set]
+
+        max_pos = max(pos_scores) if pos_scores else 0.0
+        max_neg = max(neg_scores) if neg_scores else 0.0
+        total = max_pos + max_neg
+
+        clothing_score = (max_pos / total) if total > 0 else 1.0
         return {
             "is_clothing": clothing_score >= CLOTHING_SCORE_THRESHOLD,
             "clothing_score": round(clothing_score, 4),
@@ -744,7 +674,7 @@ async def analyze_image(
         contents = await file.read()
         input_image = Image.open(io.BytesIO(contents)).convert("RGB")
 
-        # 1. 非衣類ゲート判定
+        # 1. 非衣類ゲート判定（背景切り抜き前の元画像＋白余白パディングで判定）
         gate_res = check_is_clothing(input_image)
         if not gate_res["is_clothing"]:
             return {

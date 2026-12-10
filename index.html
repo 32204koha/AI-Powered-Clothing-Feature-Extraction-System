@@ -854,24 +854,28 @@
         }
 
         /* =========================================
-           案A：初回チュートリアルモーダル（My Closet配色統合）
+           初回チュートリアルモーダル（画像のみ大きくスライド表示）
            ========================================= */
         .tutorial-modal-box {
             background: var(--card-white);
             width: 100%;
-            max-width: 390px;
+            max-width: 420px;
+            max-height: 92vh;
             border-radius: 24px;
             overflow: hidden;
+            display: flex;
+            flex-direction: column;
             box-shadow: 0 16px 36px rgba(44, 37, 32, 0.25);
             animation: popIn 0.25s cubic-bezier(0.18, 0.89, 0.32, 1.28);
         }
         .tutorial-header {
             background: var(--bg-beige);
-            padding: 14px 18px;
+            padding: 12px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             border-bottom: 1px solid var(--border-soft);
+            flex-shrink: 0;
         }
         .tutorial-step-badge {
             background: var(--accent-brown);
@@ -899,71 +903,64 @@
             color: var(--text-dark);
         }
         .tutorial-body {
-            padding: 22px 20px 14px;
+            padding: 14px 14px 10px;
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
-        .tutorial-icon {
-            font-size: 46px;
-            line-height: 1.1;
-            margin-bottom: 10px;
-        }
-        .tutorial-title {
-            font-size: 18px;
-            font-weight: 800;
-            color: var(--text-dark);
-            margin: 0 0 12px;
-            line-height: 1.35;
-        }
-        .tutorial-desc {
-            background: var(--bg-cream);
+        /* チュートリアル画像を大きく表示するスライド枠 */
+        .tutorial-media-box {
+            width: 100%;
+            height: min(62vh, 460px);
+            background: #f5f2ee;
             border: 1px solid var(--border-soft);
-            border-radius: 14px;
-            padding: 13px 14px;
-            font-size: 13px;
-            line-height: 1.65;
-            color: var(--text-dark);
-            text-align: left;
+            border-radius: 16px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: pan-y;
+            user-select: none;
         }
-        .tutorial-desc ul {
-            margin: 6px 0 0;
-            padding-left: 18px;
+        .tutorial-media-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            transition: opacity 0.2s ease;
         }
-        .tutorial-desc li {
-            margin-bottom: 5px;
-        }
-        .tutorial-tip {
-            margin-top: 10px;
-            background: #fdf8ee;
-            border: 1px solid #eedcb8;
-            border-radius: 12px;
-            padding: 10px 12px;
-            font-size: 12px;
-            line-height: 1.5;
-            color: var(--accent-brown);
-            text-align: left;
+        .tutorial-fallback-icon {
+            font-size: 64px;
+            line-height: 1.1;
+            display: none;
         }
         .tutorial-dots {
             display: flex;
             justify-content: center;
-            gap: 7px;
-            margin-top: 16px;
+            gap: 8px;
+            margin-top: 12px;
         }
         .tutorial-dot {
             width: 8px;
             height: 8px;
             border-radius: 50%;
             background: #dcd2c7;
+            cursor: pointer;
             transition: all 0.2s;
         }
         .tutorial-dot.active {
-            width: 22px;
+            width: 24px;
             border-radius: 999px;
             background: var(--accent-brown);
         }
         .tutorial-footer {
             display: flex;
             gap: 10px;
-            padding: 12px 20px 20px;
+            padding: 8px 14px 16px;
+            flex-shrink: 0;
+            background: var(--card-white);
         }
         .tutorial-prev-btn {
             flex: 1;
@@ -1079,7 +1076,6 @@
              TAB 1: クローゼット（純粋な服の管理・断捨離度合い非表示）
              ========================================================= -->
         <section id="viewCloset" class="tab-view active">
-            <!-- サマリー2カード -->
             <div class="summary-grid-2">
                 <div class="stat-card">
                     <div class="stat-label">アイテム総数: <span id="closetTotalLabel">0 点</span></div>
@@ -1094,7 +1090,6 @@
                 </div>
             </div>
 
-            <!-- ジャンル絞り込みピルタブ -->
             <div class="pill-scroll-row" id="genreFilterTabs">
                 <button type="button" class="pill-btn active" data-genre="all">すべて</button>
                 <button type="button" class="pill-btn" data-genre="アウター">アウター</button>
@@ -1104,7 +1099,6 @@
                 <button type="button" class="pill-btn" data-genre="シューズ・小物">シューズ・小物</button>
             </div>
 
-            <!-- 服一覧（断捨離スコアなし） -->
             <div id="closetGridContainer" class="items-grid-2col"></div>
         </section>
 
@@ -1112,7 +1106,6 @@
              TAB 2: 手放す（断捨離推奨・スコア検索・手放し累計）
              ========================================================= -->
         <section id="viewDeclutter" class="tab-view">
-            <!-- サマリー3カード（断捨離推奨・平均スコア・手放した数） -->
             <div class="summary-grid-3">
                 <div class="stat-card">
                     <div class="stat-label">手放し推奨</div>
@@ -1131,7 +1124,6 @@
                 </div>
             </div>
 
-            <!-- 断捨離判定ステータス絞り込みタブ -->
             <div class="pill-scroll-row" id="declutterStatusTabs">
                 <button type="button" class="pill-btn active" data-status="recommended">断捨離推奨 (<span id="tabCntDiscard">0</span>)</button>
                 <button type="button" class="pill-btn" data-status="consider">要検討 (<span id="tabCntConsider">0</span>)</button>
@@ -1139,7 +1131,6 @@
                 <button type="button" class="pill-btn" data-status="all">すべて (<span id="tabCntAll">0</span>)</button>
             </div>
 
-            <!-- 断捨離度合いでの検索・並び替えバー -->
             <div class="filter-control-bar">
                 <div>
                     <label for="scoreRangeFilter" style="font-size: 11px; font-weight: bold; color: var(--text-muted);">スコア検索:</label>
@@ -1160,7 +1151,6 @@
                 </div>
             </div>
 
-            <!-- 断捨離対象カード一覧 -->
             <div id="declutterGridContainer" class="items-grid-2col"></div>
         </section>
 
@@ -1398,19 +1388,20 @@
 </div>
 
 <!-- =========================================================
-     案A：初回チュートリアルモーダル（スライド形式）
+     初回チュートリアルモーダル（画像のみ大きくスライド表示）
      ========================================================= -->
-<div id="tutorialModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+<div id="tutorialModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="使い方ガイド">
     <div class="tutorial-modal-box">
         <div class="tutorial-header">
-            <span id="tutorialStepBadge" class="tutorial-step-badge">STEP 1 / 5</span>
+            <span id="tutorialStepBadge" class="tutorial-step-badge">STEP 1 / 4</span>
             <button type="button" id="tutorialSkipBtn" class="tutorial-skip-btn">スキップ ✕</button>
         </div>
         <div class="tutorial-body">
-            <div id="tutorialIcon" class="tutorial-icon">👗</div>
-            <h3 id="tutorialTitle" class="tutorial-title">タイトル</h3>
-            <div id="tutorialDesc" class="tutorial-desc"></div>
-            <div id="tutorialTip" class="tutorial-tip" style="display: none;"></div>
+            <!-- チュートリアル画像エリア（スワイプ切り替え対応） -->
+            <div class="tutorial-media-box" id="tutorialMediaBox">
+                <img id="tutorialImage" src="" alt="チュートリアル画像">
+                <div id="tutorialFallbackIcon" class="tutorial-fallback-icon">👗</div>
+            </div>
             <div id="tutorialDots" class="tutorial-dots"></div>
         </div>
         <div class="tutorial-footer">
@@ -1474,65 +1465,67 @@
     let pendingDeleteItem = null;
 
     // =========================================================
-    // 案A：初回チュートリアル制御
+    // チュートリアル画像パス設定＆スライド制御（画像のみ表示）
     // =========================================================
+    const TUTORIAL_IMAGE_BASE_PATH = "/static/tutorial";
+    const TUTORIAL_IMAGE_USE_AUTH = false;
+
     const TUTORIAL_SLIDES = [
-        {
-            icon: "👗",
-            title: "ようこそ！My Closet へ",
-            desc: `手持ちの服を写真で登録するだけで、AIが<strong>カテゴリー・色・着用シーズン</strong>を自動判定し、客観的な<strong>「断捨離スコア」</strong>を算出するクローゼット管理アプリです。`,
-            tip: "💡 登録した服のデータはあなた専用のアカウントに安全に保存されます。"
-        },
-        {
-            icon: "📷",
-            title: "服を「1着だけ」枠に収めて登録",
-            desc: `画面中央下の<strong>「カメラ・追加」</strong>から服の写真を選びます。<ul><li><strong>解析したい服【1着だけ】</strong>が枠内に収まるように四隅を調整してください。</li><li>全身コーデ写真の場合は、トップスかボトムスのどちらか1着だけを囲みます。</li></ul>`,
-            tip: "💡 他の服や余計な背景が入らないように囲むと、AIの判定精度がグッと上がります。"
-        },
-        {
-            icon: "🧠",
-            title: "AI解析と簡単な質問への回答",
-            desc: `「画像をAI解析する」を押すと、属性とシーズンが自動入力されます。<ul><li>判定結果が異なる場合はプルダウンから<strong>手動修正</strong>できます。</li><li>「最後に着た時期」や「コーデの想像」に答えて保存すると診断完了です。</li></ul>`,
-            tip: "💡 季節外の服（冬に半袖を登録など）は、自動でオフシーズン補正が適用されます。"
-        },
-        {
-            icon: "🗂️",
-            title: "2つの管理画面の使い分け",
-            desc: `下部メニューから目的に合わせて画面を切り替えられます。<ul><li><strong>「クローゼット」</strong>：断捨離スコアを表示せず、手持ちの服をジャンルや色で楽しく管理する画面。</li><li><strong>「手放す」</strong>：断捨離スコアが高い服を確認し、整理を実行する専用画面。</li></ul>`,
-            tip: "💡 クローゼット画面ではお気に入り（♥）登録や今週の着用率もチェックできます。"
-        },
-        {
-            icon: "🔄",
-            title: "自動再計算＆さあ始めましょう！",
-            desc: `同じ色や同じカテゴリーの服が<strong>3着以上</strong>になると重複判定が働きます。<br>服を追加・削除するたびに、<strong>クローゼット全体のスコアが自動で最新状態に再計算</strong>されます。`,
-            tip: "✨ 使い方はヘッダー右上の「？」ボタンやマイページからいつでも見返せます。"
-        }
+        { icon: "👗", imageFile: "step1.jpeg" },
+        { icon: "📷", imageFile: "step2.jpeg" },
+        { icon: "🧠", imageFile: "step3.jpeg" },
+        { icon: "🔄", imageFile: "step4.jpeg" }
     ];
+
+    function resolveTutorialImageUrl(fileName) {
+        const rawPath = `${TUTORIAL_IMAGE_BASE_PATH}/${fileName}`;
+        return TUTORIAL_IMAGE_USE_AUTH ? buildProtectedImageUrl(rawPath) : `${API_BASE}${rawPath}`;
+    }
 
     let currentTutorialIndex = 0;
     const tutorialModal = document.getElementById('tutorialModal');
+    const tutorialImageEl = document.getElementById('tutorialImage');
+    const tutorialFallbackIconEl = document.getElementById('tutorialFallbackIcon');
+    const tutorialMediaBox = document.getElementById('tutorialMediaBox');
+
+    tutorialImageEl.addEventListener('error', () => {
+        tutorialImageEl.style.display = 'none';
+        tutorialFallbackIconEl.style.display = 'block';
+    });
+
+    tutorialImageEl.addEventListener('load', () => {
+        tutorialImageEl.style.display = 'block';
+        tutorialFallbackIconEl.style.display = 'none';
+    });
 
     function renderTutorialSlide() {
         const slide = TUTORIAL_SLIDES[currentTutorialIndex];
         const total = TUTORIAL_SLIDES.length;
 
         document.getElementById('tutorialStepBadge').textContent = `STEP ${currentTutorialIndex + 1} / ${total}`;
-        document.getElementById('tutorialIcon').textContent = slide.icon;
-        document.getElementById('tutorialTitle').textContent = slide.title;
-        document.getElementById('tutorialDesc').innerHTML = slide.desc;
 
-        const tipEl = document.getElementById('tutorialTip');
-        if (slide.tip) {
-            tipEl.innerHTML = slide.tip;
-            tipEl.style.display = 'block';
+        tutorialFallbackIconEl.textContent = slide.icon;
+        if (slide.imageFile) {
+            tutorialImageEl.style.display = 'block';
+            tutorialFallbackIconEl.style.display = 'none';
+            tutorialImageEl.alt = `STEP ${currentTutorialIndex + 1}`;
+            tutorialImageEl.src = resolveTutorialImageUrl(slide.imageFile);
         } else {
-            tipEl.style.display = 'none';
+            tutorialImageEl.style.display = 'none';
+            tutorialFallbackIconEl.style.display = 'block';
         }
 
         const dotsEl = document.getElementById('tutorialDots');
         dotsEl.innerHTML = TUTORIAL_SLIDES.map((_, idx) =>
-            `<span class="tutorial-dot ${idx === currentTutorialIndex ? 'active' : ''}"></span>`
+            `<span class="tutorial-dot ${idx === currentTutorialIndex ? 'active' : ''}" data-slide-idx="${idx}"></span>`
         ).join('');
+
+        dotsEl.querySelectorAll('.tutorial-dot').forEach(dot => {
+            dot.addEventListener('click', () => {
+                currentTutorialIndex = parseInt(dot.getAttribute('data-slide-idx'), 10);
+                renderTutorialSlide();
+            });
+        });
 
         const prevBtn = document.getElementById('tutorialPrevBtn');
         const nextBtn = document.getElementById('tutorialNextBtn');
@@ -1559,6 +1552,24 @@
             switchTab('viewAdd', '服を登録');
         }
     }
+
+    // スマホでの左右スワイプ操作でスライド切り替え
+    let touchStartX = 0;
+    tutorialMediaBox.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+
+    tutorialMediaBox.addEventListener('touchend', (e) => {
+        const diffX = e.changedTouches[0].clientX - touchStartX;
+        if (Math.abs(diffX) < 40) return;
+        if (diffX < 0 && currentTutorialIndex < TUTORIAL_SLIDES.length - 1) {
+            currentTutorialIndex++;
+            renderTutorialSlide();
+        } else if (diffX > 0 && currentTutorialIndex > 0) {
+            currentTutorialIndex--;
+            renderTutorialSlide();
+        }
+    }, { passive: true });
 
     document.getElementById('tutorialPrevBtn').addEventListener('click', () => {
         if (currentTutorialIndex > 0) {
@@ -1692,7 +1703,6 @@
 
         await refreshAllData();
 
-        // 新規登録直後のみ初回チュートリアルモーダルを表示
         if (isNewRegistration) {
             openTutorialModal();
         }
@@ -1838,7 +1848,7 @@
         }
     }
 
-    // 1. 「クローゼット」画面描画（断捨離度合い一切非表示・ジャンル管理）
+    // 1. 「クローゼット」画面描画
     function renderClosetView() {
         const total = cachedClosetItems.length;
         document.getElementById('closetTotalLabel').textContent = `${total} 点`;
@@ -1901,7 +1911,7 @@
         });
     });
 
-    // 2. 「手放す」画面描画（断捨離スコア検索・手放したアイテム累計数表示）
+    // 2. 「手放す」画面描画
     function renderDeclutterView(summary) {
         const discardItems = cachedClosetItems.filter(i => i.judgment === "断捨離推奨");
         const considerItems = cachedClosetItems.filter(i => i.judgment === "要検討");

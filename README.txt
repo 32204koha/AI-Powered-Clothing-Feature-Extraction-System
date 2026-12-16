@@ -1,1 +1,3 @@
-AI-Powered-Clothing-Feature-Extraction-Systemファイル下で & "C:\Users\Public\Documents\Kenkyu\.venv-2\Scripts\python.exe" main.py を実行、別ターミナルで cloudflared tunnel --url http://localhost:8000を実行。発行されたURLにアクセス
+AI-Powered-Clothing-Feature-Extraction-Systemファイル下で
+ python main.pyを実行、
+ 別ターミナルで cloudflared tunnel --url http://localhost:8000を実行。発行されたURLにアクセス

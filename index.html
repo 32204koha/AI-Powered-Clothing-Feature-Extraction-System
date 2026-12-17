@@ -1001,7 +1001,7 @@
     <div id="authSection" class="auth-wrapper">
         <div class="auth-brand">
             <h1>My Closet</h1>
-            <p>パーソナル・クローゼット管理＆断捨離支援</p>
+            <p>クローゼット管理＆断捨離支援</p>
         </div>
 
         <div class="auth-card">
@@ -1014,11 +1014,11 @@
 
             <div class="auth-field">
                 <label for="authUserId">ユーザーID（半角英数字・3〜32文字）</label>
-                <input type="text" id="authUserId" placeholder="例: koha_06" autocomplete="username">
+                <input type="text" id="authUserId" placeholder="例: koha1234" autocomplete="username">
             </div>
 
             <div class="auth-field">
-                <label for="authPassword">パスワード（4文字以上）</label>
+                <label for="authPassword">パスワード（4文字以上）⚠️重要なものは控えて簡単なものにしてください</label>
                 <input type="password" id="authPassword" placeholder="パスワードを入力" autocomplete="current-password">
             </div>
 
@@ -1159,13 +1159,14 @@
              ========================================================= -->
         <section id="viewAdd" class="tab-view">
             <div class="section-card">
-                <h3>📷 新しい服を登録・診断する</h3>
+                <h3>📷 新しい服を登録</h3>
 
                 <div class="upload-box">
                     <input type="file" id="imageInput" accept="image/*" style="max-width: 100%;">
                     <div id="cropperWrapper" class="cropper-wrapper">
                         <div style="font-size: 12px; color: var(--accent-brown); font-weight: bold; margin-bottom: 6px;">
                             ✂️ 登録したい服【1着だけ】を枠内に収めてください
+                            ⚠️個人情報の映り込みに注意してください
                         </div>
                         <div class="cropper-stage">
                             <img id="preview" alt="プレビュー">
@@ -1186,7 +1187,7 @@
 
                 <div id="statusBadge" class="status-toast">🔄 処理中...</div>
 
-                <button type="button" id="analyzeImageButton" class="primary-btn">Step 1: 画像をAI解析する</button>
+                <button type="button" id="analyzeImageButton" class="primary-btn">Step 1: 画像を解析する</button>
 
                 <!-- Step 2: 属性確認・質問回答 -->
                 <div id="questionSection" style="display: none; border-top: 1px solid var(--border-soft); padding-top: 14px; margin-top: 10px;">
@@ -1249,7 +1250,7 @@
                         </div>
                         <select id="sameItemSelect" style="width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #e0c589;">
                             <option value="different">別の服です</option>
-                            <option value="same">同じ服です（重複除外）</option>
+                            <option value="same">同じ服です</option>
                         </select>
                     </div>
 
@@ -1293,7 +1294,7 @@
                         </select>
                     </div>
 
-                    <button type="button" id="registerButton" class="save-btn">クローゼットに保存する</button>
+                    <button type="button" id="registerButton" class="save-btn">クローゼットに服を登録する👚</button>
                 </div>
             </div>
         </section>

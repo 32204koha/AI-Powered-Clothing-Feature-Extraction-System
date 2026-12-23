@@ -45,5 +45,19 @@
     "password_hash": "054d56888fbadd4c207631ff2744f955d706f0eaedabcbc94b91894e4eaa2717",
     "tokens": [],
     "created_at": "2026-12-10T09:42:34.835174"
+  },
+  "abcd": {
+    "salt": "881808d6fd55558cfcd54368f5ef49da",
+    "password_hash": "a3dee871ca85f19e2a1f83e7c0c1abb3f4899c6044291a75efb07988ae2a1dea",
+    "tokens": [],
+    "created_at": "2026-12-23T09:33:43.073527"
+  },
+  "akasa": {
+    "salt": "4c87047a82ed63e442a6eb7b27edb10b",
+    "password_hash": "8d4b3b664c65a76b44285b21439c9e1b89deeffc680475e646f09a334a1fa20d",
+    "tokens": [
+      "waYTRsLmKUjbvXbosOQRAHbJGq1evUE9oDe4rdSCiXA"
+    ],
+    "created_at": "2026-12-23T09:55:26.540132"
   }
 }

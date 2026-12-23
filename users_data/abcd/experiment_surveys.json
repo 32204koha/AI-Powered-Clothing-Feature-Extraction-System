@@ -1,0 +1,30 @@
+[
+  {
+    "milestone": 5,
+    "satisfaction_score": 3,
+    "timestamp": "2026-12-23T09:37:51.605624",
+    "snapshot": {
+      "total_count": 5,
+      "average_score": 22.2,
+      "counts": {
+        "断捨離推奨": 0,
+        "要検討": 1,
+        "キープ": 4
+      }
+    }
+  },
+  {
+    "milestone": 10,
+    "satisfaction_score": 5,
+    "timestamp": "2026-12-23T09:42:09.647191",
+    "snapshot": {
+      "total_count": 10,
+      "average_score": 25.4,
+      "counts": {
+        "断捨離推奨": 1,
+        "要検討": 2,
+        "キープ": 7
+      }
+    }
+  }
+]

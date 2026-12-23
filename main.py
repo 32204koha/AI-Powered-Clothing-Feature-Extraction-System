@@ -89,6 +89,7 @@ def get_user_paths(user_id: str) -> dict:
         "base_dir": base_dir,
         "images_dir": images_dir,
         "wardrobe_file": os.path.join(base_dir, "wardrobe.json"),
+        "survey_file": os.path.join(base_dir, "experiment_surveys.json"),
     }
 
 
@@ -879,6 +880,78 @@ async def get_closet(authorization: Optional[str] = Header(None)):
         "closet_items": clean_items,
     }
 
+class ExperimentSurveyRequest(BaseModel):
+    milestone: int            # 5, 10 など
+    satisfaction_score: int   # 1〜5
+
+
+def load_user_surveys(user_id: str) -> list:
+    paths = get_user_paths(user_id)
+    survey_file = paths["survey_file"]
+    if not os.path.exists(survey_file):
+        return []
+    try:
+        with open(survey_file, "r", encoding="utf-8") as f:
+            content = f.read().strip()
+            return json.loads(content) if content else []
+    except json.JSONDecodeError:
+        return []
+
+
+def save_user_surveys(user_id: str, surveys: list) -> None:
+    paths = get_user_paths(user_id)
+    with open(paths["survey_file"], "w", encoding="utf-8") as f:
+        json.dump(surveys, f, ensure_ascii=False, indent=2)
+
+
+@app.get("/experiment/status")
+async def get_experiment_status(authorization: Optional[str] = Header(None)):
+    """回答済みのマイルストーン一覧を返す（重複表示防止）"""
+    user_id = verify_token_and_get_user(authorization)
+    surveys = load_user_surveys(user_id)
+    answered_milestones = sorted(list({s.get("milestone") for s in surveys if isinstance(s.get("milestone"), int)}))
+    return {
+        "status": "success",
+        "answered_milestones": answered_milestones,
+        "surveys": surveys,
+    }
+
+
+@app.post("/experiment/survey")
+async def submit_experiment_survey(
+    req: ExperimentSurveyRequest,
+    authorization: Optional[str] = Header(None),
+):
+    """5着・10着時点の納得度アンケートと、その瞬間のクローゼット集計スナップショットを保存"""
+    user_id = verify_token_and_get_user(authorization)
+
+    if req.satisfaction_score < 1 or req.satisfaction_score > 5:
+        raise HTTPException(status_code=400, detail="satisfaction_scoreは1〜5で指定してください。")
+
+    wardrobe = load_user_wardrobe(user_id)
+    updated_wardrobe = DeclutterScorer.recalculate_all(wardrobe)
+    summary = DeclutterScorer.summarize_wardrobe(updated_wardrobe)
+
+    surveys = load_user_surveys(user_id)
+    record = {
+        "milestone": req.milestone,
+        "satisfaction_score": req.satisfaction_score,
+        "timestamp": datetime.now().isoformat(),
+        "snapshot": {
+            "total_count": summary.get("total_count", len(updated_wardrobe)),
+            "average_score": summary.get("average_score", 0),
+            "counts": summary.get("counts", {}),
+        },
+    }
+    surveys.append(record)
+    save_user_surveys(user_id, surveys)
+
+    answered_milestones = sorted(list({s.get("milestone") for s in surveys if isinstance(s.get("milestone"), int)}))
+    return {
+        "status": "success",
+        "record": record,
+        "answered_milestones": answered_milestones,
+    }
 
 if __name__ == "__main__":
     import uvicorn

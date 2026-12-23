@@ -750,7 +750,7 @@
         }
 
         /* =========================================
-           モーダル（最終確認 & 達成感演出）
+           モーダル（最終確認 & 達成感演出 & 実験アンケート）
            ========================================= */
         .modal-overlay {
             position: fixed;
@@ -799,7 +799,7 @@
             font-size: 13px;
             color: var(--text-muted);
             line-height: 1.55;
-            margin: 0 0 18px;
+            margin: 0 0 14px;
         }
         .modal-btn-row {
             display: flex;
@@ -846,11 +846,157 @@
             background: #f3ede6;
             border-radius: 14px;
             padding: 12px;
-            margin-bottom: 18px;
+            margin-bottom: 14px;
         }
         .celebration-stat-pill strong {
-            font-size: 22px;
+            font-size: 20px;
             color: var(--accent-brown);
+        }
+
+        /* 実証実験用：進捗バー＆5段階アンケートボタン */
+        .exp-progress-wrap {
+            background: #ebe4dc;
+            border-radius: 999px;
+            height: 10px;
+            overflow: hidden;
+            margin: 10px 0 6px;
+        }
+        .exp-progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-taupe), var(--keep-green));
+            border-radius: 999px;
+            transition: width 0.4s ease;
+        }
+        .exp-progress-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent-brown);
+            margin-bottom: 12px;
+        }
+        .survey-question-box {
+            background: #fbf8f5;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+        .survey-question-text {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin: 0 0 10px;
+            line-height: 1.45;
+            text-align: center;
+        }
+        .survey-options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .survey-opt-btn {
+            width: 100%;
+            background: var(--card-white);
+            color: var(--text-dark);
+            border: 1.5px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: 0.15s;
+            margin: 0;
+        }
+        .survey-opt-btn .opt-num {
+            background: #efeae4;
+            color: var(--accent-brown);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            margin-right: 8px;
+        }
+        .survey-opt-btn.selected {
+            background: #f2f7f4;
+            border-color: var(--keep-green);
+            color: #215737;
+        }
+        .survey-opt-btn.selected .opt-num {
+            background: var(--keep-green);
+            color: #ffffff;
+        }
+        .exp-note-box {
+            background: #fff8eb;
+            border: 1px solid #f0d59b;
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 12px;
+            color: #8a5a00;
+            line-height: 1.45;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+        .survey-link-btn {
+            display: block;
+            width: 100%;
+            background: var(--keep-green);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 13px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        /* 実証実験用：マイルストーン確認バナー */
+        .exp-review-banner {
+            display: none;
+            background: #fff8eb;
+            border: 2px solid var(--warn-amber);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 14px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(230, 157, 36, 0.15);
+            animation: fadeIn 0.25s ease;
+        }
+        .exp-review-banner.open {
+            display: block;
+        }
+        .exp-review-banner-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #8a5a00;
+            margin: 0 0 6px;
+        }
+        .exp-review-banner-desc {
+            font-size: 12px;
+            color: var(--text-dark);
+            margin: 0 0 10px;
+            line-height: 1.45;
+        }
+        .exp-review-confirm-btn {
+            width: 100%;
+            background: var(--keep-green);
+            color: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            margin: 0;
         }
 
         /* =========================================
@@ -910,7 +1056,6 @@
             align-items: center;
             justify-content: center;
         }
-        /* チュートリアル画像を大きく表示するスライド枠 */
         .tutorial-media-box {
             width: 100%;
             height: min(62vh, 460px);
@@ -1106,6 +1251,16 @@
              TAB 2: 手放す（断捨離推奨・スコア検索・手放し累計）
              ========================================================= -->
         <section id="viewDeclutter" class="tab-view">
+            <!-- 実証実験用：5着・10着確認バナー -->
+            <div id="milestoneReviewBanner" class="exp-review-banner">
+                <p class="exp-review-banner-title" id="reviewBannerTitle">🎉 5着登録達成！断捨離スコアを確認してください</p>
+                <p class="exp-review-banner-desc">
+                    下に登録された<strong>すべての服のスコアと判定</strong>が表示されています。<br>
+                    一通り確認できたら、下のボタンを押してアンケートに進んでください。
+                </p>
+                <button type="button" id="confirmReviewedBtn" class="exp-review-confirm-btn">✅ 確認した（アンケートへ進む）</button>
+            </div>
+
             <div class="summary-grid-3">
                 <div class="stat-card">
                     <div class="stat-label">手放し推奨</div>
@@ -1324,6 +1479,12 @@
                 <div id="mypageSummaryBox" style="background: var(--bg-cream); padding: 12px; border-radius: 12px; font-size: 13px; line-height: 1.7; margin-bottom: 14px;">
                     読み込み中...
                 </div>
+
+                <!-- 実証実験：最終アンケート常設ボタン -->
+                <a id="mypageFinalSurveyBtn" href="https://docs.google.com/forms/d/e/1FAIpQLSfqrKuifssAiQE_QZt3py6YHRZMeu_bippp7mX7ROzlPIlDtA/viewform?usp=dialog" target="_blank" rel="noopener noreferrer" class="survey-link-btn">
+                    📝 最終アンケートに回答する
+                </a>
+
                 <button type="button" id="openTutorialMypageBtn" class="secondary-btn">📖 アプリの使い方（チュートリアル）を見る</button>
                 <button type="button" id="logoutBtn" class="primary-btn" style="background: #6c625b;">ログアウト</button>
             </div>
@@ -1398,7 +1559,6 @@
             <button type="button" id="tutorialSkipBtn" class="tutorial-skip-btn">スキップ ✕</button>
         </div>
         <div class="tutorial-body">
-            <!-- チュートリアル画像エリア（スワイプ切り替え対応） -->
             <div class="tutorial-media-box" id="tutorialMediaBox">
                 <img id="tutorialImage" src="" alt="チュートリアル画像">
                 <div id="tutorialFallbackIcon" class="tutorial-fallback-icon">👗</div>
@@ -1409,6 +1569,78 @@
             <button type="button" id="tutorialPrevBtn" class="tutorial-prev-btn">← 戻る</button>
             <button type="button" id="tutorialNextBtn" class="tutorial-next-btn">次へ →</button>
         </div>
+    </div>
+</div>
+
+<!-- =========================================================
+     実証実験用：5着・10着マイルストーン達成＆納得度アンケートモーダル
+     ========================================================= -->
+<div id="milestoneSurveyModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="マイルストーン達成アンケート">
+    <div class="modal-box">
+        <div class="celebration-icon">🎉</div>
+        <h3 class="modal-title" id="milestoneTitle">5着登録達成！</h3>
+        <div class="exp-progress-wrap">
+            <div class="exp-progress-fill" id="milestoneProgressBar" style="width: 33%;"></div>
+        </div>
+        <div class="exp-progress-label" id="milestoneProgressLabel">目標 15着まで あと10着！</div>
+
+        <div class="celebration-stat-pill" style="padding: 10px;">
+            <div style="font-size: 11px; color: var(--text-muted);">現時点の診断状況</div>
+            <div style="font-size: 13px; font-weight: 700; margin-top: 2px;" id="milestoneSnapshotText">
+                断捨離推奨: 0着 ／ 平均スコア: 0%
+            </div>
+        </div>
+
+        <div class="survey-question-box">
+            <p class="survey-question-text">Q. 現時点の断捨離推奨アイテムやスコアに納得感はありますか？</p>
+            <div class="survey-options-list" id="milestoneSurveyOptions">
+                <button type="button" class="survey-opt-btn" data-score="5">
+                    <span><span class="opt-num">5</span>とても納得できる</span>
+                </button>
+                <button type="button" class="survey-opt-btn" data-score="4">
+                    <span><span class="opt-num">4</span>納得できる</span>
+                </button>
+                <button type="button" class="survey-opt-btn" data-score="3">
+                    <span><span class="opt-num">3</span>どちらともいえない</span>
+                </button>
+                <button type="button" class="survey-opt-btn" data-score="2">
+                    <span><span class="opt-num">2</span>あまり納得できない</span>
+                </button>
+                <button type="button" class="survey-opt-btn" data-score="1">
+                    <span><span class="opt-num">1</span>納得できない</span>
+                </button>
+            </div>
+        </div>
+
+        <button type="button" id="submitMilestoneSurveyBtn" class="save-btn" disabled>回答を送信して続ける</button>
+    </div>
+</div>
+
+<!-- =========================================================
+     実証実験用：15着完了コンプリート＆最終アンケート誘導モーダル
+     ========================================================= -->
+<div id="experimentCompleteModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="15着登録完了">
+    <div class="modal-box">
+        <div class="celebration-icon">🎊✨🎊</div>
+        <h3 class="modal-title">15着登録コンプリート！<br>お疲れ様です！</h3>
+        <div class="exp-progress-wrap">
+            <div class="exp-progress-fill" style="width: 100%;"></div>
+        </div>
+        <div class="exp-progress-label">15 / 15着 達成（100%）</div>
+
+        <div class="celebration-stat-pill">
+            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 4px;">あなたのクローゼット最終集計</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--text-dark);" id="completeSummaryText">
+                断捨離推奨: 0着 ／ 要検討: 0着 ／ 平均: 0%
+            </div>
+        </div>
+
+        <div class="exp-note-box">
+            💡 <strong>もう一度断捨離スコアを確認する</strong>を選んだ場合は、確認後に<strong>マイページ</strong>からいつでも最終アンケートに回答できます。
+        </div>
+
+        <button type="button" id="completeGoSurveyBtn" class="survey-link-btn">📝 最終アンケートに進む</button>
+        <button type="button" id="completeCheckScoreBtn" class="secondary-btn" style="margin: 0;">🔍 もう一度断捨離スコアを確認する</button>
     </div>
 </div>
 
@@ -1454,6 +1686,7 @@
     const API_BASE = window.location.origin;
     const STORAGE_TOKEN_KEY = 'closet_auth_token';
     const STORAGE_USER_KEY = 'closet_auth_user';
+    const FINAL_SURVEY_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfqrKuifssAiQE_QZt3py6YHRZMeu_bippp7mX7ROzlPIlDtA/viewform?usp=dialog";
 
     let authToken = localStorage.getItem(STORAGE_TOKEN_KEY) || "";
     let currentUserId = localStorage.getItem(STORAGE_USER_KEY) || "";
@@ -1464,6 +1697,12 @@
     let currentSearchQuery = "";
     let currentDeclutterTab = "recommended";
     let pendingDeleteItem = null;
+
+    // 実証実験用ステート
+    let answeredMilestones = new Set();
+    let activeMilestone = null;
+    let selectedSatisfactionScore = null;
+    let pendingMilestoneSummary = null;
 
     // =========================================================
     // チュートリアル画像パス設定＆スライド制御（画像のみ表示）
@@ -1554,7 +1793,6 @@
         }
     }
 
-    // スマホでの左右スワイプ操作でスライド切り替え
     let touchStartX = 0;
     tutorialMediaBox.addEventListener('touchstart', (e) => {
         touchStartX = e.changedTouches[0].clientX;
@@ -1601,6 +1839,154 @@
         }
     });
 
+    // =========================================================
+    // 実証実験：マイルストーン確認バナー＆アンケート制御
+    // =========================================================
+    const milestoneReviewBanner = document.getElementById('milestoneReviewBanner');
+    const milestoneSurveyModal = document.getElementById('milestoneSurveyModal');
+    const experimentCompleteModal = document.getElementById('experimentCompleteModal');
+    const submitMilestoneSurveyBtn = document.getElementById('submitMilestoneSurveyBtn');
+
+    function getCompletedShownKey() {
+        return `closet_exp_complete_shown_${currentUserId || 'guest'}`;
+    }
+
+    async function loadExperimentStatus() {
+        try {
+            const res = await authFetch(`${API_BASE}/experiment/status`);
+            if (res.ok) {
+                const data = await res.json();
+                answeredMilestones = new Set(data.answered_milestones || []);
+            }
+        } catch (_) {
+            answeredMilestones = new Set();
+        }
+    }
+
+    // 5着・10着登録後：「手放す」タブの全件表示＋確認バナーを表示
+    function startMilestoneReview(milestone, summary) {
+        activeMilestone = milestone;
+        pendingMilestoneSummary = summary;
+
+        // 1. 「手放す」タブへ切り替え
+        switchTab('viewDeclutter', '手放す候補');
+
+        // 2. フィルターを「すべて」・スコア制限なし・スコア高い順に設定して全件表示
+        currentDeclutterTab = "all";
+        document.querySelectorAll('#declutterStatusTabs .pill-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-status') === 'all');
+        });
+        document.getElementById('scoreRangeFilter').value = "0";
+        document.getElementById('declutterSortSelect').value = "score_desc";
+        currentSearchQuery = "";
+        document.getElementById('closetSearchInput').value = "";
+        renderDeclutterView(summary);
+
+        // 3. 確認バナーを表示して先頭へスクロール
+        document.getElementById('reviewBannerTitle').textContent =
+            `🎉 ${milestone}着登録達成！断捨離スコアを確認してください`;
+        milestoneReviewBanner.classList.add('open');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // 「確認した（アンケートへ進む）」ボタン押下でアンケートモーダルを開く
+    document.getElementById('confirmReviewedBtn').addEventListener('click', () => {
+        if (!activeMilestone) return;
+        milestoneReviewBanner.classList.remove('open');
+        openMilestoneSurveyModal(activeMilestone, pendingMilestoneSummary);
+    });
+
+    function openMilestoneSurveyModal(milestone, summary) {
+        activeMilestone = milestone;
+        selectedSatisfactionScore = null;
+        submitMilestoneSurveyBtn.disabled = true;
+        submitMilestoneSurveyBtn.textContent = "回答を送信して続ける";
+
+        document.querySelectorAll('#milestoneSurveyOptions .survey-opt-btn').forEach(b => {
+            b.classList.remove('selected');
+        });
+
+        const remain = Math.max(0, 15 - milestone);
+        const pct = Math.min(100, Math.round((milestone / 15) * 100));
+        document.getElementById('milestoneTitle').textContent = `${milestone}着登録達成！`;
+        document.getElementById('milestoneProgressBar').style.width = `${pct}%`;
+        document.getElementById('milestoneProgressLabel').textContent = `目標 15着まで あと${remain}着！`;
+
+        const discardCnt = (summary && summary.counts && summary.counts["断捨離推奨"]) || 0;
+        const avg = (summary && summary.average_score) || 0;
+        document.getElementById('milestoneSnapshotText').textContent =
+            `断捨離推奨: ${discardCnt}着 ／ 平均スコア: ${avg}%`;
+
+        milestoneSurveyModal.classList.add('open');
+    }
+
+    function openExperimentCompleteModal(summary) {
+        const discardCnt = (summary && summary.counts && summary.counts["断捨離推奨"]) || 0;
+        const considerCnt = (summary && summary.counts && summary.counts["要検討"]) || 0;
+        const avg = (summary && summary.average_score) || 0;
+
+        document.getElementById('completeSummaryText').textContent =
+            `断捨離推奨: ${discardCnt}着 ／ 要検討: ${considerCnt}着 ／ 平均: ${avg}%`;
+
+        experimentCompleteModal.classList.add('open');
+        localStorage.setItem(getCompletedShownKey(), "true");
+    }
+
+    document.querySelectorAll('#milestoneSurveyOptions .survey-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('#milestoneSurveyOptions .survey-opt-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            selectedSatisfactionScore = parseInt(btn.getAttribute('data-score'), 10);
+            submitMilestoneSurveyBtn.disabled = false;
+        });
+    });
+
+    submitMilestoneSurveyBtn.addEventListener('click', async () => {
+        if (!activeMilestone || !selectedSatisfactionScore) return;
+
+        submitMilestoneSurveyBtn.disabled = true;
+        submitMilestoneSurveyBtn.textContent = "送信中...";
+
+        try {
+            const res = await authFetch(`${API_BASE}/experiment/survey`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    milestone: activeMilestone,
+                    satisfaction_score: selectedSatisfactionScore
+                })
+            });
+            const data = await res.json();
+            if (data.status === "success") {
+                answeredMilestones.add(activeMilestone);
+                milestoneSurveyModal.classList.remove('open');
+                activeMilestone = null;
+                selectedSatisfactionScore = null;
+                pendingMilestoneSummary = null;
+                alert("ご協力ありがとうございます！回答を保存しました。引き続き登録をお願いします。");
+            } else {
+                alert("送信に失敗しました: " + (data.detail || data.message || "エラー"));
+                submitMilestoneSurveyBtn.disabled = false;
+                submitMilestoneSurveyBtn.textContent = "回答を送信して続ける";
+            }
+        } catch (err) {
+            alert("通信エラー: " + err.message);
+            submitMilestoneSurveyBtn.disabled = false;
+            submitMilestoneSurveyBtn.textContent = "回答を送信して続ける";
+        }
+    });
+
+    // 15着完了モーダルの2つの選択肢
+    document.getElementById('completeGoSurveyBtn').addEventListener('click', () => {
+        window.open(FINAL_SURVEY_URL, '_blank', 'noopener,noreferrer');
+        experimentCompleteModal.classList.remove('open');
+    });
+
+    document.getElementById('completeCheckScoreBtn').addEventListener('click', () => {
+        experimentCompleteModal.classList.remove('open');
+        switchTab('viewDeclutter', '手放す候補');
+    });
+
     // ユーザーごとの「手放したアイテム累計数」と「お気に入りIDセット」
     function getReleasedCountKey() {
         return `closet_released_count_${currentUserId || 'guest'}`;
@@ -1632,7 +2018,6 @@
         renderClosetView();
     }
 
-    // 詳細カテゴリーを大分類ジャンルへマッピング
     function mapCategoryToGenre(category) {
         if (!category) return "トップス";
         if (category.includes("アウター") || category.includes("ジャケット")) return "アウター";
@@ -1702,7 +2087,7 @@
         authSection.style.display = 'none';
         mainAppSection.style.display = 'block';
 
-        await refreshAllData();
+        await Promise.all([refreshAllData(), loadExperimentStatus()]);
 
         if (isNewRegistration) {
             openTutorialModal();
@@ -1713,9 +2098,14 @@
         authToken = "";
         currentUserId = "";
         cachedClosetItems = [];
+        answeredMilestones = new Set();
+        pendingMilestoneSummary = null;
         localStorage.removeItem(STORAGE_TOKEN_KEY);
         localStorage.removeItem(STORAGE_USER_KEY);
         closeTutorialModal(false);
+        milestoneReviewBanner.classList.remove('open');
+        milestoneSurveyModal.classList.remove('open');
+        experimentCompleteModal.classList.remove('open');
         mainAppSection.style.display = 'none';
         authSection.style.display = 'flex';
         if (msg) showAuthError(msg);
@@ -1808,7 +2198,6 @@
         switchTab('viewMypage', 'マイページ');
     });
 
-    // 検索ドロワー開閉
     const searchDrawer = document.getElementById('searchDrawer');
     const closetSearchInput = document.getElementById('closetSearchInput');
     document.getElementById('toggleSearchBtn').addEventListener('click', () => {
@@ -1849,7 +2238,6 @@
         }
     }
 
-    // 1. 「クローゼット」画面描画
     function renderClosetView() {
         const total = cachedClosetItems.length;
         document.getElementById('closetTotalLabel').textContent = `${total} 点`;
@@ -1912,7 +2300,6 @@
         });
     });
 
-    // 2. 「手放す」画面描画
     function renderDeclutterView(summary) {
         const discardItems = cachedClosetItems.filter(i => i.judgment === "断捨離推奨");
         const considerItems = cachedClosetItems.filter(i => i.judgment === "要検討");
@@ -2011,7 +2398,7 @@
     document.getElementById('declutterSortSelect').addEventListener('change', () => renderDeclutterView());
 
     // =========================================================
-    // 3. 手放す最終確認モーダル ＆ 達成感演出モーダル
+    // 手放す最終確認モーダル ＆ 達成感演出モーダル
     // =========================================================
     const confirmModal = document.getElementById('confirmLetgoModal');
     const celebrationModal = document.getElementById('celebrationModal');
@@ -2074,9 +2461,6 @@
         celebrationModal.classList.remove('open');
     });
 
-    // =========================================================
-    // カレンダー＆マイページ描画
-    // =========================================================
     function renderCalendarView() {
         const recent = cachedClosetItems.filter(i => i.answers && i.answers.Q1 === "1週間以内");
         const container = document.getElementById('recentWornGrid');
@@ -2106,7 +2490,7 @@
     }
 
     // =========================================================
-    // カメラ・追加（Cropper.js ＋ AI解析 ＋ 保存）
+    // カメラ・追加（Cropper.js ＋ AI解析 ＋ 保存 ＋ 5着ごとマイルストーン）
     // =========================================================
     const imageInput = document.getElementById('imageInput');
     const preview = document.getElementById('preview');
@@ -2303,7 +2687,17 @@
                 setStatus("", false);
 
                 await refreshAllData();
-                switchTab('viewCloset', 'My Closet');
+
+                // 登録数マイルストーン判定（5着・10着・15着）
+                const totalCount = (data.summary && data.summary.total_count) || cachedClosetItems.length;
+                if (totalCount === 15 && localStorage.getItem(getCompletedShownKey()) !== "true") {
+                    switchTab('viewCloset', 'My Closet');
+                    openExperimentCompleteModal(data.summary);
+                } else if (totalCount > 0 && totalCount % 5 === 0 && totalCount < 15 && !answeredMilestones.has(totalCount)) {
+                    startMilestoneReview(totalCount, data.summary);
+                } else {
+                    switchTab('viewCloset', 'My Closet');
+                }
             }
         } catch (err) {
             setStatus("❌ 保存エラー: " + err.message);

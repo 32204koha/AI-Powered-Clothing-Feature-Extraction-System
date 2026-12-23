@@ -1,0 +1,16 @@
+[
+  {
+    "milestone": 5,
+    "satisfaction_score": 5,
+    "timestamp": "2026-12-23T09:58:28.029556",
+    "snapshot": {
+      "total_count": 5,
+      "average_score": 2.9,
+      "counts": {
+        "断捨離推奨": 0,
+        "要検討": 0,
+        "キープ": 5
+      }
+    }
+  }
+]
